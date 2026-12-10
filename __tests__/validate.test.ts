@@ -1,5 +1,10 @@
 import {describe, expect, test} from "vitest"
-import {validateAppend, validateBody, validateExclusiveModes} from "../src/validate"
+import {
+  type AppendOptions,
+  validateAppend,
+  validateBody,
+  validateExclusiveModes,
+} from "../src/validate"
 
 describe("validateBody", () => {
   test("throws when body is empty and neither delete nor hide is set", () => {
@@ -85,22 +90,55 @@ describe("validateExclusiveModes", () => {
 })
 
 describe("validateAppend", () => {
-  test("does not throw when append, recreate or hide_and_recreate is set alone", () => {
-    expect(() => validateAppend(false, false, false)).not.toThrow()
-    expect(() => validateAppend(true, false, false)).not.toThrow()
-    expect(() => validateAppend(false, true, false)).not.toThrow()
-    expect(() => validateAppend(false, false, true)).not.toThrow()
+  const none: AppendOptions = {
+    append: false,
+    hideDetails: false,
+    skipUnchanged: false,
+    deleteOldComment: false,
+    recreate: false,
+    onlyCreateComment: false,
+    hideOldComment: false,
+    hideAndRecreate: false,
+  }
+
+  test("does not throw when nothing is set", () => {
+    expect(() => validateAppend(none)).not.toThrow()
   })
 
-  test("throws when append and recreate are both true", () => {
-    expect(() => validateAppend(true, true, false)).toThrow(
-      "append and recreate cannot be set to true simultaneously",
+  test("does not throw when append is used with the update modes", () => {
+    expect(() => validateAppend({...none, append: true})).not.toThrow()
+    expect(() => validateAppend({...none, append: true, hideDetails: true})).not.toThrow()
+  })
+
+  test("does not throw when conflicting options are set without append", () => {
+    for (const key of [
+      "skipUnchanged",
+      "deleteOldComment",
+      "recreate",
+      "onlyCreateComment",
+      "hideOldComment",
+      "hideAndRecreate",
+    ] as const) {
+      expect(() => validateAppend({...none, [key]: true})).not.toThrow()
+    }
+  })
+
+  test.each([
+    ["recreate", {recreate: true}],
+    ["hide_and_recreate", {hideAndRecreate: true}],
+    ["delete", {deleteOldComment: true}],
+    ["hide", {hideOldComment: true}],
+    ["only_create", {onlyCreateComment: true}],
+    ["skip_unchanged", {skipUnchanged: true}],
+  ])("throws when append and %s are both true", (name, flags) => {
+    expect(() => validateAppend({...none, append: true, ...flags})).toThrow(
+      `append and ${name} cannot be set to true simultaneously`,
     )
   })
 
-  test("throws when append and hide_and_recreate are both true", () => {
-    expect(() => validateAppend(true, false, true)).toThrow(
-      "append and hide_and_recreate cannot be set to true simultaneously",
+  test("throws when hide_details is set without append", () => {
+    expect(() => validateAppend({...none, hideDetails: true})).toThrow(
+      "hide_details requires append to be set to true",
     )
   })
 })

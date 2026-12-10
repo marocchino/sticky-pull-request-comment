@@ -134,6 +134,51 @@ describe("run", () => {
     expect(mockConfig.getBody).not.toHaveBeenCalled()
   })
 
+  test("fails when append and skipUnchanged are both true", async () => {
+    mockConfig.append = true
+    mockConfig.skipUnchanged = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "append and skip_unchanged cannot be set to true simultaneously",
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
+  test("fails when hideDetails is true without append", async () => {
+    mockConfig.hideDetails = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith("hide_details requires append to be set to true")
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
+  test("deletes previous comment even when body is empty and ignoreEmpty is true", async () => {
+    mockConfig.getBody = vi.fn().mockResolvedValue("")
+    mockConfig.ignoreEmpty = true
+    mockConfig.deleteOldComment = true
+    const previous = {id: "existing-id", body: "old body"}
+    const {comment, core} = await runMain(({comment}) => {
+      vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
+    })
+    expect(core.info).not.toHaveBeenCalledWith("no body given: skip step by ignoreEmpty")
+    expect(comment.deleteComment).toHaveBeenCalledWith(expect.anything(), "existing-id")
+  })
+
+  test("hides previous comment even when body is empty and ignoreEmpty is true", async () => {
+    mockConfig.getBody = vi.fn().mockResolvedValue("")
+    mockConfig.ignoreEmpty = true
+    mockConfig.hideOldComment = true
+    const previous = {id: "existing-id", body: "old body"}
+    const {comment, core} = await runMain(({comment}) => {
+      vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
+    })
+    expect(core.info).not.toHaveBeenCalledWith("no body given: skip step by ignoreEmpty")
+    expect(comment.minimizeComment).toHaveBeenCalledWith(
+      expect.anything(),
+      "existing-id",
+      "OUTDATED",
+    )
+  })
+
   test("fails when deleteOldComment and recreate are both true", async () => {
     mockConfig.deleteOldComment = true
     mockConfig.recreate = true

@@ -46,11 +46,21 @@ async function run(): Promise<undefined> {
       hideOldComment,
       hideAndRecreate,
     )
-    validateAppend(append, recreate, hideAndRecreate)
+    validateAppend({
+      append,
+      hideDetails,
+      skipUnchanged,
+      deleteOldComment,
+      recreate,
+      onlyCreateComment,
+      hideOldComment,
+      hideAndRecreate,
+    })
 
     const body = await getBody()
 
-    if (!body && ignoreEmpty) {
+    // delete and hide don't use the body, so ignore_empty must not skip them
+    if (!body && ignoreEmpty && !deleteOldComment && !hideOldComment) {
       core.info("no body given: skip step by ignoreEmpty")
       return
     }
