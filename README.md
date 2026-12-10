@@ -210,45 +210,49 @@ For more detailed information about permissions, you can read from the link belo
 
 ## Inputs
 
+Boolean inputs default to `false`; set them to `true` only when you need them.
+
+`delete`, `recreate`, `only_create`, `only_update`, `hide` and `hide_and_recreate` select how the comment is handled and are mutually exclusive. Setting more than one of them fails the step. When none of them is set, the existing comment is updated (or created if there is none).
+
 ### `header`
 
-**Optional** Header to determine if the comment should be updated (it is not shown to users). It can be used when you want to add multiple comments independently to a given object.
+**Optional** Header used to identify which comment to update. It is not shown on screen. Use different headers to keep multiple comments on the same pull request independently.
 
 ### `append`
 
-**Optional** Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this option when you don't need it. Only works when the existing comment is updated (the default mode or `only_update`), so it cannot be used together with `recreate`, `hide_and_recreate`, `delete`, `hide`, `only_create` or `skip_unchanged`.
+**Optional** Append the new message to the previous comment instead of replacing it. Only works when the existing comment is updated (the default mode or `only_update`), so it cannot be used together with `recreate`, `hide_and_recreate`, `delete`, `hide`, `only_create` or `skip_unchanged`.
 
 ### `recreate`
 
-**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it. Cannot be used together with `append`.
+**Optional** Delete the previous comment and create a new one. Cannot be used together with `append`.
 
 ### `delete`
 
-**Optional** Delete a previously created comment. Use `header` to point to which comment you want to delete. Only `true` is allowed (i.e. delete this option if you don't need it).
+**Optional** Delete the previously created comment. Use `header` to select which comment to delete.
 
 ### `only_create`
 
-**Optional** Only create a new comment if there is no existing one, otherwise do nothing. Only `true` is allowed. Just skip this item when you don't need it. This options has higher priority than hide_and_recreate, hide.
+**Optional** Only create a new comment if there is no existing one, otherwise do nothing.
 
 ### `only_update`
 
-**Optional** Only update a exist comment if there is existing one, otherwise do nothing. Only `true` is allowed. Just skip this item when you don't need it.
+**Optional** Only update the existing comment if there is one, otherwise do nothing.
 
 ### `hide`
 
-**Optional** Hide a previously created comment. Use `header` to point to which comment you want to delete. Only `true` is allowed (i.e. delete this option if you don't need it).
+**Optional** Hide (minimize) the previously created comment. Use `header` to select which comment to hide.
 
 ### `hide_classify`
 
-**Optional** The reasons a piece of content can be reported or minimized. SPAM, ABUSE, OFF_TOPIC, OUTDATED, DUPLICATE, RESOLVED are available. default is OUTDATED.
+**Optional** Reason used when hiding a comment with `hide` or `hide_and_recreate`. One of `SPAM`, `ABUSE`, `OFF_TOPIC`, `OUTDATED`, `DUPLICATE`, `RESOLVED`, `LOW_QUALITY`. Defaults to `OUTDATED`.
 
 ### `hide_details`
 
-**Optional** Hide summary tags in the previously created comment. Only `true` is allowed. Just skip this item when you don't need it. Requires `append`.
+**Optional** Collapse open `<details>` blocks (remove their `open` attribute) in the previous comment when appending. Requires `append`.
 
 ### `hide_and_recreate`
 
-**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it. Cannot be used together with `append`.
+**Optional** Hide (minimize) the previous comment and create a new one. Cannot be used together with `append`.
 
 ### `message`
 
@@ -256,31 +260,35 @@ For more detailed information about permissions, you can read from the link belo
 
 ### `path`
 
-**Optional** Path to file containing comment message. When `message` is also provided and contains `{{{content}}}`, the file content is embedded at that placeholder position.
+**Optional** Glob pattern(s) of file(s) containing the comment message, one per line. Multiple matching files are joined with a newline. When `message` is also provided and contains `{{{content}}}`, the file content is embedded at that placeholder position.
+
+### `follow_symbolic_links`
+
+**Optional** Follow symbolic links when resolving `path`.
 
 ### `number`
 
-**Optional** Pull request number for push event. Note that this has a **lower priority** than the number of a pull_request event.
+**Optional** Pull request number to comment on, used when the event is not a `pull_request` event (e.g. `push`). Note that this has a **lower priority** than the number of a `pull_request` event.
 
 ### `number_force`
 
-**Optional** Pull request number for any event. Note that this has the **highest priority** and will override the number from a pull_request event.
+**Optional** Pull request number to comment on for any event. Note that this has the **highest priority** and will override the number from a `pull_request` event.
 
 ### `owner`
 
-**Optional** Another repository owner, If not set, the current repository owner is used by default. Note that when you trying changing a repo, be aware that `GITHUB_TOKEN` should also have permission for that repository.
+**Optional** Owner of another repository to comment on. Defaults to the current repository's owner. The token must have access to that repository.
 
 ### `repo`
 
-**Optional** Another repository name. Of limited use on GitHub enterprise. If not set, the current repository is used by default. Note that when you trying changing a repo, be aware that `GITHUB_TOKEN` should also have permission for that repository.
+**Optional** Name of another repository to comment on. Defaults to the current repository. The token must have access to that repository.
 
 ### `ignore_empty`
 
-**Optional** By default this is `false`. If set to `true`, no comment will be posted if the comment body is empty. It has no effect on `delete` and `hide`, which don't need a body.
+**Optional** Skip the step instead of failing when the message is missing or empty. It has no effect on `delete` and `hide`, which don't need a body.
 
 ### `skip_unchanged`
 
-**Optional** By default this is `false`. If set to `true`, recreating or updating a comment will be skipped if the new message is identical to the current message. Cannot be used together with `append`.
+**Optional** Skip updating or recreating the comment when the new message is identical to the previous one. Cannot be used together with `append`.
 
 ### `comment_id`
 
@@ -288,7 +296,7 @@ For more detailed information about permissions, you can read from the link belo
 
 ### `GITHUB_TOKEN`
 
-**Optional**, You can set [PAT](https://docs.github.com/en/github/authenticating-to-github/creating-a-personal-access-token) here. If not set, this will use `${{ github.token }}`.
+**Optional** The GitHub token used to create or update the comment. Defaults to `${{ github.token }}`, which needs `pull-requests: write` permission (see [Error: Resource not accessible by integration](#error-resource-not-accessible-by-integration)). You can also set a [personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) here.
 
 ## Outputs
 
@@ -302,7 +310,7 @@ GraphQL node ID of previous comment, if found
 
 ### `created_comment_id`
 
-ID of newly created comment, if any
+Numeric (REST) ID of newly created comment, if any. Use `created_comment_node_id` for `comment_id`.
 
 ### `created_comment_node_id`
 

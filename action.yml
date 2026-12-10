@@ -12,80 +12,80 @@ github-token:
 
 inputs:
   header:
-    description: "Header to determine if the comment is to be updated, not shown on screen. It can be used when you want to add multiple comments independently at the same time."
+    description: "Header used to identify which comment to update. It is not shown on screen. Use different headers to keep multiple comments on the same pull request independently."
     default: ""
     required: false
   append:
-    description: "Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this item when you don't need it. Only works when the existing comment is updated (the default mode or only_update), so it cannot be used together with recreate, hide_and_recreate, delete, hide, only_create or skip_unchanged."
+    description: "Append the new message to the previous comment instead of replacing it. Defaults to false. Only works when the existing comment is updated (the default mode or only_update), so it cannot be used together with recreate, hide_and_recreate, delete, hide, only_create or skip_unchanged."
     default: "false"
     required: false
   recreate:
-    description: "Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
+    description: "Delete the previous comment and create a new one. Defaults to false. Cannot be used together with append. Cannot be combined with the other comment modes (delete, recreate, only_create, only_update, hide, hide_and_recreate)."
     default: "false"
     required: false
   delete:
-    description: "delete the previously created comment. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Delete the previously created comment. Defaults to false. Cannot be combined with the other comment modes (delete, recreate, only_create, only_update, hide, hide_and_recreate)."
     default: "false"
     required: false
   only_create:
-    description: "only create a new comment if there is no existing one, otherwise do nothing. Only `true` is allowed. Just skip this item when you don't need it. This options has higher priority than hide_and_recreate, hide."
+    description: "Only create a new comment if there is no existing one, otherwise do nothing. Defaults to false. Cannot be combined with the other comment modes (delete, recreate, only_create, only_update, hide, hide_and_recreate)."
     default: "false"
     required: false
   only_update:
-    description: "only update a exist comment if there is existing one, otherwise do nothing. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Only update the existing comment if there is one, otherwise do nothing. Defaults to false. Cannot be combined with the other comment modes (delete, recreate, only_create, only_update, hide, hide_and_recreate)."
     default: "false"
     required: false
   hide_details:
-    description: "hide summary tags in the previously created comment. Only `true` is allowed. Just skip this item when you don't need it. Requires append."
+    description: "Collapse open `<details>` blocks (remove their open attribute) in the previous comment when appending. Defaults to false. Requires append."
     default: "false"
     required: false
   hide:
-    description: "hide previously created comment. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Hide (minimize) the previously created comment. Defaults to false. Cannot be combined with the other comment modes (delete, recreate, only_create, only_update, hide, hide_and_recreate)."
     default: "false"
     required: false
   hide_and_recreate:
-    description: "Indicate if previous comment should be hide before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
+    description: "Hide (minimize) the previous comment and create a new one. Defaults to false. Cannot be used together with append. Cannot be combined with the other comment modes (delete, recreate, only_create, only_update, hide, hide_and_recreate)."
     default: "false"
     required: false
   hide_classify:
-    description: "The reasons a piece of content can be reported or minimized. SPAM, ABUSE, OFF_TOPIC, OUTDATED, DUPLICATE, RESOLVED."
+    description: "Reason used when hiding a comment with hide or hide_and_recreate. One of SPAM, ABUSE, OFF_TOPIC, OUTDATED, DUPLICATE, RESOLVED, LOW_QUALITY."
     default: "OUTDATED"
     required: false
   message:
-    description: "comment message. When used together with path, use `{{{content}}}` as a placeholder in the message where the file content should be inserted."
+    description: "Comment message. When used together with path, use `{{{content}}}` as a placeholder in the message where the file content should be inserted."
     required: false
   path:
-    description: "glob path to file(s) containing comment message. When message is also provided and contains `{{{content}}}`, the file content is embedded at that placeholder position."
+    description: "Glob pattern(s) of file(s) containing the comment message, one per line. Multiple matching files are joined with a newline. When message is also provided and contains `{{{content}}}`, the file content is embedded at that placeholder position."
     required: false
   ignore_empty:
-    description: "Indicates whether to ignore missing or empty messages. Has no effect on delete and hide."
+    description: "Skip the step instead of failing when the message is missing or empty. Defaults to false. Has no effect on delete and hide."
     default: "false"
     required: false
   skip_unchanged:
-    description: "only update or recreate if message is different from previous. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
+    description: "Skip updating or recreating the comment when the new message is identical to the previous one. Defaults to false. Cannot be used together with append."
     default: "false"
     required: false
   follow_symbolic_links:
-    description: "Indicates whether to follow symbolic links for path"
+    description: "Follow symbolic links when resolving path. Defaults to false."
     default: "false"
     required: false
   number:
-    description: "pull request number for push event"
+    description: "Pull request number to comment on, used when the event is not a pull_request event (e.g. push). A pull_request event's own number takes priority."
     required: false
   number_force:
-    description: "pull request number for any event"
+    description: "Pull request number to comment on for any event. Takes priority over the pull_request event's number and number."
     required: false
   owner:
-    description: "Another repo owner, If not set, the current repo owner is used by default. Note that when you trying changing a repo, be aware that GITHUB_TOKEN should also have permission for that repository."
+    description: "Owner of another repository to comment on. Defaults to the current repository's owner. The token must have access to that repository."
     required: false
   repo:
-    description: "Another repo name limited use on github enterprise. If not set, the current repo is used by default. Note that When you trying changing a repo, be aware that GITHUB_TOKEN should also use that repo's."
+    description: "Name of another repository to comment on. Defaults to the current repository. The token must have access to that repository."
     required: false
   comment_id:
     description: "GraphQL node ID of the comment to target (e.g. `previous_comment_node_id` or `created_comment_node_id` from an earlier step). When set, that comment is used instead of searching by header, even if it is hidden. Falls back to searching by header if the comment is not found."
     required: false
   GITHUB_TOKEN:
-    description: "The GitHub access token (e.g. secrets.GITHUB_TOKEN) used to create or update the comment. This defaults to {{ github.token }}."
+    description: "The GitHub token used to create or update the comment. Defaults to the workflow's github.token. Needs pull-requests: write permission."
     default: "${{ github.token }}"
     required: false
 outputs:
@@ -94,7 +94,7 @@ outputs:
   previous_comment_node_id:
     description: "GraphQL node ID of previous comment, if found. Can be passed to `comment_id`."
   created_comment_id:
-    description: "ID of newly created comment, if any"
+    description: "Numeric (REST) ID of the newly created comment, if any. Use created_comment_node_id for comment_id."
   created_comment_node_id:
     description: "GraphQL node ID of newly created comment, if any. Can be passed to `comment_id`."
 runs:
