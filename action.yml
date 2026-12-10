@@ -16,7 +16,7 @@ inputs:
     default: ""
     required: false
   append:
-    description: "Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with recreate."
+    description: "Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with recreate or hide_and_recreate."
     default: "false"
     required: false
   recreate:
@@ -44,7 +44,7 @@ inputs:
     default: "false"
     required: false
   hide_and_recreate:
-    description: "Indicate if previous comment should be hide before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Indicate if previous comment should be hide before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
     default: "false"
     required: false
   hide_classify:

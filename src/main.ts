@@ -46,7 +46,7 @@ async function run(): Promise<undefined> {
       hideOldComment,
       hideAndRecreate,
     )
-    validateAppend(append, recreate)
+    validateAppend(append, recreate, hideAndRecreate)
 
     const body = await getBody()
 

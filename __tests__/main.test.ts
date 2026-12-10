@@ -124,6 +124,16 @@ describe("run", () => {
     expect(mockConfig.getBody).not.toHaveBeenCalled()
   })
 
+  test("fails when append and hideAndRecreate are both true", async () => {
+    mockConfig.append = true
+    mockConfig.hideAndRecreate = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "append and hide_and_recreate cannot be set to true simultaneously",
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
   test("fails when deleteOldComment and recreate are both true", async () => {
     mockConfig.deleteOldComment = true
     mockConfig.recreate = true

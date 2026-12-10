@@ -34,8 +34,12 @@ export function validateExclusiveModes(
   }
 }
 
-export function validateAppend(append: boolean, recreate: boolean): void {
-  if (append && recreate) {
+export function validateAppend(append: boolean, recreate: boolean, hideAndRecreate: boolean): void {
+  if (!append) return
+  if (recreate) {
     throw new Error("append and recreate cannot be set to true simultaneously")
+  }
+  if (hideAndRecreate) {
+    throw new Error("append and hide_and_recreate cannot be set to true simultaneously")
   }
 }
