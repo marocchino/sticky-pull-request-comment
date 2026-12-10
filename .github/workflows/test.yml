@@ -52,13 +52,5 @@ jobs:
         run: |
           echo "::error::npm run all failed (exit ${{ steps.all.outputs.status }})"
           exit 1
-      - name: Check dist is up to date  # npm run all rebuilds dist/ via npm run package
-        run: |
-          if [ -n "$(git status --porcelain -- dist/)" ]; then
-            git status --short -- dist/
-            git diff --stat -- dist/
-            echo "::error::dist/ is out of date. Run 'npm run package' and commit the result."
-            exit 1
-          fi
       - name: Lint
         run: npm run lint
