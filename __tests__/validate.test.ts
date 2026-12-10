@@ -1,5 +1,5 @@
 import {describe, expect, test} from "vitest"
-import {validateBody, validateExclusiveModes} from "../src/validate"
+import {validateAppend, validateBody, validateExclusiveModes} from "../src/validate"
 
 describe("validateBody", () => {
   test("throws when body is empty and neither delete nor hide is set", () => {
@@ -80,6 +80,20 @@ describe("validateExclusiveModes", () => {
   test("uses Oxford comma when three or more modes are enabled", () => {
     expect(() => validateExclusiveModes(true, true, true, false, false, false)).toThrow(
       "delete, recreate, and only_create cannot be set to true simultaneously",
+    )
+  })
+})
+
+describe("validateAppend", () => {
+  test("does not throw when append or recreate is set alone", () => {
+    expect(() => validateAppend(false, false)).not.toThrow()
+    expect(() => validateAppend(true, false)).not.toThrow()
+    expect(() => validateAppend(false, true)).not.toThrow()
+  })
+
+  test("throws when append and recreate are both true", () => {
+    expect(() => validateAppend(true, true)).toThrow(
+      "append and recreate cannot be set to true simultaneously",
     )
   })
 })

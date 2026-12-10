@@ -33,3 +33,9 @@ export function validateExclusiveModes(
     throw new Error(`${joined} cannot be set to true simultaneously`)
   }
 }
+
+export function validateAppend(append: boolean, recreate: boolean): void {
+  if (append && recreate) {
+    throw new Error("append and recreate cannot be set to true simultaneously")
+  }
+}

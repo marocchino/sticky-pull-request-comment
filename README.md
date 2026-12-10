@@ -216,11 +216,11 @@ For more detailed information about permissions, you can read from the link belo
 
 ### `append`
 
-**Optional** Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this option when you don't need it.
+**Optional** Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this option when you don't need it. Cannot be used together with `recreate`.
 
 ### `recreate`
 
-**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it.
+**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it. Cannot be used together with `append`.
 
 ### `delete`
 

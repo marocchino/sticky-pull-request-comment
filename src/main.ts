@@ -29,7 +29,7 @@ import {
   repo,
   skipUnchanged,
 } from "./config"
-import {validateBody, validateExclusiveModes} from "./validate"
+import {validateAppend, validateBody, validateExclusiveModes} from "./validate"
 
 async function run(): Promise<undefined> {
   if (Number.isNaN(pullRequestNumber) || pullRequestNumber < 1) {
@@ -46,6 +46,7 @@ async function run(): Promise<undefined> {
       hideOldComment,
       hideAndRecreate,
     )
+    validateAppend(append, recreate)
 
     const body = await getBody()
 
@@ -95,17 +96,9 @@ async function run(): Promise<undefined> {
       return
     }
 
-    const previousBody = getBodyOf({body: previous.body || ""}, append, hideDetails)
     if (recreate) {
       await deleteComment(octokit, previous.id)
-      const created = await createComment(
-        octokit,
-        repo,
-        pullRequestNumber,
-        body,
-        header,
-        previousBody,
-      )
+      const created = await createComment(octokit, repo, pullRequestNumber, body, header)
       core.setOutput("created_comment_id", created?.data.id)
       core.setOutput("created_comment_node_id", created?.data.node_id)
       return
@@ -119,6 +112,7 @@ async function run(): Promise<undefined> {
       return
     }
 
+    const previousBody = getBodyOf({body: previous.body || ""}, append, hideDetails)
     await updateComment(octokit, previous.id, body, header, previousBody)
   } catch (error) {
     if (error instanceof Error) {

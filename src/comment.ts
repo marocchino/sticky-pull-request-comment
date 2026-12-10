@@ -185,9 +185,8 @@ export async function createComment(
   issue_number: number,
   body: string,
   header: string,
-  previousBody?: string,
 ): Promise<CreateCommentResponse | undefined> {
-  if (!body && !previousBody) {
+  if (!body) {
     core.warning("Comment body cannot be blank")
     return
   }
@@ -195,7 +194,7 @@ export async function createComment(
   return await octokit.rest.issues.createComment({
     ...repo,
     issue_number,
-    body: previousBody ? `${previousBody}\n${body}` : bodyWithHeader(body, header),
+    body: bodyWithHeader(body, header),
   })
 }
 export async function deleteComment(

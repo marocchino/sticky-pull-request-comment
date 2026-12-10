@@ -114,6 +114,16 @@ describe("run", () => {
     expect(core.setFailed).toHaveBeenCalledWith("Either message or path input is required")
   })
 
+  test("fails when append and recreate are both true", async () => {
+    mockConfig.append = true
+    mockConfig.recreate = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "append and recreate cannot be set to true simultaneously",
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
   test("fails when deleteOldComment and recreate are both true", async () => {
     mockConfig.deleteOldComment = true
     mockConfig.recreate = true
@@ -281,7 +291,6 @@ describe("run", () => {
     const previous = {id: "existing-id", body: "old body"}
     const {comment, core} = await runMain(({comment}) => {
       vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
-      vi.mocked(comment.getBodyOf).mockReturnValue("previous body content")
     })
     expect(comment.deleteComment).toHaveBeenCalledWith(expect.anything(), "existing-id")
     expect(comment.createComment).toHaveBeenCalledWith(
@@ -290,7 +299,6 @@ describe("run", () => {
       expect.anything(),
       "test body",
       "",
-      "previous body content",
     )
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_id", 456)
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_node_id", "IC_new")
