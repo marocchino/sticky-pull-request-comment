@@ -15,7 +15,7 @@ permissions:
 ```
 
 ```yaml
-uses: marocchino/sticky-pull-request-comment@v3
+uses: marocchino/sticky-pull-request-comment@v4
 with:
   message: |
     Release ${{ github.sha }} to <https://pr-${{ github.event.number }}.example.com>
@@ -28,7 +28,7 @@ In some cases, different actions may require different comments. The header allo
 ````yaml
 release:
   ...
-  - uses: marocchino/sticky-pull-request-comment@v3
+  - uses: marocchino/sticky-pull-request-comment@v4
     with:
       header: release
       message: |
@@ -44,7 +44,7 @@ test:
         rake test
         echo "$EOF"
       } >> "$GITHUB_ENV"
-  - uses: marocchino/sticky-pull-request-comment@v3
+  - uses: marocchino/sticky-pull-request-comment@v4
     with:
       header: test
       message: |
@@ -66,7 +66,7 @@ test:
         rake test
         echo "$EOF"
       } >> "$GITHUB_ENV"
-  - uses: marocchino/sticky-pull-request-comment@v3
+  - uses: marocchino/sticky-pull-request-comment@v4
     with:
       append: true
       message: |
@@ -83,7 +83,7 @@ If for some reason, triggering on pr is not possible, you can use push.
 ```yaml
 - uses: jwalton/gh-find-current-pr@v1
   id: finder
-- uses: marocchino/sticky-pull-request-comment@v3
+- uses: marocchino/sticky-pull-request-comment@v4
   with:
     number: ${{ steps.finder.outputs.pr }}
     message: |
@@ -107,7 +107,7 @@ Use `number_force` to comment on a different pull request than the one that trig
 ### Read comment from a file
 
 ```yaml
-uses: marocchino/sticky-pull-request-comment@v3
+uses: marocchino/sticky-pull-request-comment@v4
 with:
   path: path-to-comment-contents.txt
 ```
@@ -119,7 +119,7 @@ Use `{{{content}}}` as a placeholder in the `message` to insert file content at 
 ````yaml
 - name: Run Test
   run: rake test > result.txt
-- uses: marocchino/sticky-pull-request-comment@v3
+- uses: marocchino/sticky-pull-request-comment@v4
   with:
     path: result.txt
     message: |
@@ -131,7 +131,7 @@ Use `{{{content}}}` as a placeholder in the `message` to insert file content at 
 ### Delete the previous comment and add a comment at the end
 
 ```yaml
-uses: marocchino/sticky-pull-request-comment@v3
+uses: marocchino/sticky-pull-request-comment@v4
 with:
   recreate: true
   message: |
@@ -141,7 +141,7 @@ with:
 ### Delete previous comment
 
 ```yaml
-uses: marocchino/sticky-pull-request-comment@v3
+uses: marocchino/sticky-pull-request-comment@v4
 with:
   header: <same-header-as-the-step-that-added-the-comment>
   delete: true
@@ -150,7 +150,7 @@ with:
 ### Hide the previous comment and add a comment at the end
 
 ```yaml
-uses: marocchino/sticky-pull-request-comment@v3
+uses: marocchino/sticky-pull-request-comment@v4
 with:
   hide_and_recreate: true
   hide_classify: "OUTDATED"
@@ -161,7 +161,7 @@ with:
 ### Hide previous comment
 
 ```yaml
-uses: marocchino/sticky-pull-request-comment@v3
+uses: marocchino/sticky-pull-request-comment@v4
 with:
   header: <same-header-as-the-step-that-added-the-comment>
   hide: true
@@ -174,11 +174,11 @@ If a newer run hides or recreates the comment while this run is still going (e.g
 
 ```yaml
 - id: start
-  uses: marocchino/sticky-pull-request-comment@v3
+  uses: marocchino/sticky-pull-request-comment@v4
   with:
     message: "Running…"
 - run: ./long-running-task.sh
-- uses: marocchino/sticky-pull-request-comment@v3
+- uses: marocchino/sticky-pull-request-comment@v4
   with:
     comment_id: ${{ steps.start.outputs.created_comment_node_id || steps.start.outputs.previous_comment_node_id }}
     message: "Done"
