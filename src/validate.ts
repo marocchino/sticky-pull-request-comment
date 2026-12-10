@@ -1,3 +1,5 @@
+import type {ReportedContentClassifiers} from "@octokit/graphql-schema"
+
 export function validateBody(
   body: string,
   deleteOldComment: boolean,
@@ -66,5 +68,26 @@ export function validateAppend(options: AppendOptions): void {
     if (enabled) {
       throw new Error(`append and ${name} cannot be set to true simultaneously`)
     }
+  }
+}
+
+// Typed as a Record so the TypeScript build fails when @octokit/graphql-schema
+// adds or removes a classifier, keeping this list in sync with the API.
+const HIDE_CLASSIFIERS: Record<ReportedContentClassifiers, true> = {
+  ABUSE: true,
+  DUPLICATE: true,
+  LOW_QUALITY: true,
+  OFF_TOPIC: true,
+  OUTDATED: true,
+  RESOLVED: true,
+  SPAM: true,
+}
+
+export function validateHideClassify(
+  hideClassify: string,
+): asserts hideClassify is ReportedContentClassifiers {
+  if (!Object.hasOwn(HIDE_CLASSIFIERS, hideClassify)) {
+    const allowed = Object.keys(HIDE_CLASSIFIERS).join(", ")
+    throw new Error(`hide_classify must be one of ${allowed}, but got "${hideClassify}"`)
   }
 }

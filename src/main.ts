@@ -29,7 +29,12 @@ import {
   repo,
   skipUnchanged,
 } from "./config"
-import {validateAppend, validateBody, validateExclusiveModes} from "./validate"
+import {
+  validateAppend,
+  validateBody,
+  validateExclusiveModes,
+  validateHideClassify,
+} from "./validate"
 
 async function run(): Promise<undefined> {
   if (Number.isNaN(pullRequestNumber) || pullRequestNumber < 1) {
@@ -56,6 +61,7 @@ async function run(): Promise<undefined> {
       hideOldComment,
       hideAndRecreate,
     })
+    validateHideClassify(hideClassify)
 
     const body = await getBody()
 

@@ -2,7 +2,6 @@ import {readFileSync} from "node:fs"
 import * as core from "@actions/core"
 import {context} from "@actions/github"
 import {create} from "@actions/glob"
-import type {ReportedContentClassifiers} from "@octokit/graphql-schema"
 
 export const pullRequestNumber =
   +core.getInput("number_force", {required: false}) ||
@@ -22,7 +21,7 @@ export const hideAndRecreate = core.getBooleanInput("hide_and_recreate", {
 })
 export const hideClassify = core.getInput("hide_classify", {
   required: true,
-}) as ReportedContentClassifiers
+})
 export const deleteOldComment = core.getBooleanInput("delete", {required: true})
 export const onlyCreateComment = core.getBooleanInput("only_create", {
   required: true,
