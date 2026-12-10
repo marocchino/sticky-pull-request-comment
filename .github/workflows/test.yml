@@ -14,12 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm ci
+      - name: Format Check  # before npm run all, which rewrites files with biome format --write
+        run: npm run format-check
       - run: |
           set -o pipefail
           mkdir -p ./pr
           EOF=$(dd if=/dev/urandom bs=15 count=1 status=none | base64)
           echo "all_result<<$EOF" >> "$GITHUB_ENV"
-          npm run all >> "$GITHUB_ENV" 2>&1 || true  # proceed even if npm run all fails
+          status=0
+          npm run all >> "$GITHUB_ENV" 2>&1 || status=$?  # proceed so the result can be posted
+          echo "status=$status" >> "$GITHUB_OUTPUT"
           echo >> "$GITHUB_ENV"  # npm run all doesn't necessarily produce a newline
           echo "$EOF" >> "$GITHUB_ENV"
         id: all
@@ -43,7 +47,10 @@ jobs:
           hide_details: true
           message: |
             The build is over.
+      - name: Fail if npm run all failed
+        if: ${{ steps.all.outputs.status != '0' }}
+        run: |
+          echo "::error::npm run all failed (exit ${{ steps.all.outputs.status }})"
+          exit 1
       - name: Lint
         run: npm run lint
-      - name: Format Check
-        run: npm run format-check

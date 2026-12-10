@@ -7,9 +7,9 @@
   "scripts": {
     "build": "tsc",
     "format": "biome format --write .",
-    "format-check": "biome format --write .",
+    "format-check": "biome format .",
     "lint": "biome check .",
-    "lint:fix": "biome check --apply .",
+    "lint:fix": "biome check --write .",
     "package": "npx rimraf ./dist && npx rollup --config rollup.config.ts --configPlugin @rollup/plugin-typescript",
     "test": "vitest run",
     "test:watch": "vitest",
