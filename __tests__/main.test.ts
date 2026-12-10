@@ -41,7 +41,10 @@ const mockConfig = {
   skipUnchanged: false,
 }
 
-vi.mock("../src/config", () => mockConfig)
+vi.mock("../src/config", () => ({
+  getBody: () => mockConfig.getBody(),
+  getConfig: () => mockConfig,
+}))
 
 const flushPromises = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 

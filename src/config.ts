@@ -3,45 +3,51 @@ import * as core from "@actions/core"
 import {context} from "@actions/github"
 import {create} from "@actions/glob"
 
-export const pullRequestNumber =
-  +core.getInput("number_force", {required: false}) ||
-  context?.payload?.pull_request?.number ||
-  +core.getInput("number", {required: false})
+export interface Config {
+  pullRequestNumber: number
+  repo: {owner: string; repo: string}
+  header: string
+  commentId: string
+  append: boolean
+  hideDetails: boolean
+  recreate: boolean
+  hideAndRecreate: boolean
+  hideClassify: string
+  deleteOldComment: boolean
+  onlyCreateComment: boolean
+  onlyUpdateComment: boolean
+  skipUnchanged: boolean
+  hideOldComment: boolean
+  githubToken: string
+  ignoreEmpty: boolean
+}
 
-export const repo = buildRepo()
-export const header = core.getInput("header", {required: false})
-export const commentId = core.getInput("comment_id", {required: false})
-export const append = core.getBooleanInput("append", {required: true})
-export const hideDetails = core.getBooleanInput("hide_details", {
-  required: true,
-})
-export const recreate = core.getBooleanInput("recreate", {required: true})
-export const hideAndRecreate = core.getBooleanInput("hide_and_recreate", {
-  required: true,
-})
-export const hideClassify = core.getInput("hide_classify", {
-  required: true,
-})
-export const deleteOldComment = core.getBooleanInput("delete", {required: true})
-export const onlyCreateComment = core.getBooleanInput("only_create", {
-  required: true,
-})
-export const onlyUpdateComment = core.getBooleanInput("only_update", {
-  required: true,
-})
-export const skipUnchanged = core.getBooleanInput("skip_unchanged", {
-  required: true,
-})
-export const hideOldComment = core.getBooleanInput("hide", {required: true})
-export const githubToken = core.getInput("GITHUB_TOKEN", {required: true})
-export const ignoreEmpty = core.getBooleanInput("ignore_empty", {
-  required: true,
-})
-
-function buildRepo(): {repo: string; owner: string} {
+// Reads the action inputs when called (not at import time), so input errors
+// are reported by run() and tests don't need to reload the module.
+export function getConfig(): Config {
   return {
-    owner: core.getInput("owner", {required: false}) || context.repo.owner,
-    repo: core.getInput("repo", {required: false}) || context.repo.repo,
+    pullRequestNumber:
+      +core.getInput("number_force", {required: false}) ||
+      context?.payload?.pull_request?.number ||
+      +core.getInput("number", {required: false}),
+    repo: {
+      owner: core.getInput("owner", {required: false}) || context.repo.owner,
+      repo: core.getInput("repo", {required: false}) || context.repo.repo,
+    },
+    header: core.getInput("header", {required: false}),
+    commentId: core.getInput("comment_id", {required: false}),
+    append: core.getBooleanInput("append", {required: true}),
+    hideDetails: core.getBooleanInput("hide_details", {required: true}),
+    recreate: core.getBooleanInput("recreate", {required: true}),
+    hideAndRecreate: core.getBooleanInput("hide_and_recreate", {required: true}),
+    hideClassify: core.getInput("hide_classify", {required: true}),
+    deleteOldComment: core.getBooleanInput("delete", {required: true}),
+    onlyCreateComment: core.getBooleanInput("only_create", {required: true}),
+    onlyUpdateComment: core.getBooleanInput("only_update", {required: true}),
+    skipUnchanged: core.getBooleanInput("skip_unchanged", {required: true}),
+    hideOldComment: core.getBooleanInput("hide", {required: true}),
+    githubToken: core.getInput("GITHUB_TOKEN", {required: true}),
+    ignoreEmpty: core.getBooleanInput("ignore_empty", {required: true}),
   }
 }
 

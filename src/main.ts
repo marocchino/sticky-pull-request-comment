@@ -10,25 +10,7 @@ import {
   minimizeComment,
   updateComment,
 } from "./comment"
-import {
-  append,
-  commentId,
-  deleteOldComment,
-  getBody,
-  githubToken,
-  header,
-  hideAndRecreate,
-  hideClassify,
-  hideDetails,
-  hideOldComment,
-  ignoreEmpty,
-  onlyCreateComment,
-  onlyUpdateComment,
-  pullRequestNumber,
-  recreate,
-  repo,
-  skipUnchanged,
-} from "./config"
+import {getBody, getConfig} from "./config"
 import {
   validateAppend,
   validateBody,
@@ -37,12 +19,31 @@ import {
 } from "./validate"
 
 async function run(): Promise<undefined> {
-  if (Number.isNaN(pullRequestNumber) || pullRequestNumber < 1) {
-    core.info("no pull request numbers given: skip step")
-    return
-  }
-
   try {
+    const {
+      append,
+      commentId,
+      deleteOldComment,
+      githubToken,
+      header,
+      hideAndRecreate,
+      hideClassify,
+      hideDetails,
+      hideOldComment,
+      ignoreEmpty,
+      onlyCreateComment,
+      onlyUpdateComment,
+      pullRequestNumber,
+      recreate,
+      repo,
+      skipUnchanged,
+    } = getConfig()
+
+    if (Number.isNaN(pullRequestNumber) || pullRequestNumber < 1) {
+      core.info("no pull request numbers given: skip step")
+      return
+    }
+
     validateExclusiveModes(
       deleteOldComment,
       recreate,
