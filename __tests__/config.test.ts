@@ -237,6 +237,19 @@ describe("getBody", () => {
     expect(await config.getBody()).toBe("hi there\n\n---\n{{{content}}}")
   })
 
+  test("inserts file content literally even when it contains $ replacement patterns", async () => {
+    const {config, core} = await loadConfig()
+    vi.mocked(core.getMultilineInput).mockReturnValue(["__tests__/assets/dollar"])
+    vi.mocked(core.getInput).mockImplementation(name => {
+      if (name === "message") return "A {{{content}}} B"
+      return ""
+    })
+    mockGlobCreate.mockResolvedValue({
+      glob: vi.fn().mockResolvedValue([resolve("__tests__/assets/dollar")]),
+    })
+    expect(await config.getBody()).toBe("A cost: $& and $$5 and $`\n B")
+  })
+
   test("uses message as body when path is provided but message has no {{{content}}} placeholder", async () => {
     const {config, core} = await loadConfig()
     vi.mocked(core.getMultilineInput).mockReturnValue(["__tests__/assets/result"])
