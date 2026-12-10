@@ -3,9 +3,7 @@ import {validateBody, validateExclusiveModes} from "../src/validate"
 
 describe("validateBody", () => {
   test("throws when body is empty and neither delete nor hide is set", () => {
-    expect(() => validateBody("", false, false)).toThrow(
-      "Either message or path input is required",
-    )
+    expect(() => validateBody("", false, false)).toThrow("Either message or path input is required")
   })
 
   test("does not throw when body is provided", () => {
