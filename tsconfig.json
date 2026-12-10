@@ -7,7 +7,7 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
-    "lib": ["ES2022"],
+    "lib": ["ES2024"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "newLine": "lf",
@@ -20,7 +20,7 @@
     "rootDir": "./src",
     "strict": true,
     "strictNullChecks": true,
-    "target": "ES2022",
+    "target": "ES2024",
     "types": ["node"]
   },
   "exclude": ["node_modules", "**/*.test.ts", "dist"],
