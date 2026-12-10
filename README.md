@@ -96,7 +96,7 @@ If for some reason, triggering on pr is not possible, you can use push.
 Use `number_force` to comment on a different pull request than the one that triggered the event.
 
 ```yaml
-- uses: marocchino/sticky-pull-request-comment@v2
+- uses: marocchino/sticky-pull-request-comment@v4
   with:
     number_force: 123
     message: |
@@ -207,6 +207,16 @@ permissions:
 
 For more detailed information about permissions, you can read from the link below:
 <https://docs.github.com/en/actions/using-jobs/assigning-permissions-to-jobs>
+
+## Upgrading from v3
+
+v4 fails the step on input combinations that v3 silently ignored. See the [v4.0.0 release notes](https://github.com/marocchino/sticky-pull-request-comment/releases/tag/v4.0.0) for details.
+
+- `append` only works with the default update mode or `only_update`. Remove it if you combine it with `recreate`, `hide_and_recreate`, `delete`, `hide`, `only_create` or `skip_unchanged`.
+- `hide_details` requires `append`.
+- `hide_classify` must be one of the uppercase values listed under [`hide_classify`](#hide_classify), even when you don't hide comments.
+- With `ignore_empty: true`, `delete` and `hide` now run even when the message is empty.
+- `previous_comment_id` is deprecated. Use `previous_comment_node_id` instead.
 
 ## Inputs
 
