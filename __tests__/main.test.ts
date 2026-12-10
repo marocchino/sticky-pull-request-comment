@@ -16,12 +16,14 @@ vi.mock("../src/comment", () => ({
   deleteComment: vi.fn(),
   findPreviousComment: vi.fn(),
   getBodyOf: vi.fn(),
+  getCommentById: vi.fn(),
   minimizeComment: vi.fn(),
   updateComment: vi.fn(),
 }))
 
 const mockConfig = {
   append: false,
+  commentId: "",
   deleteOldComment: false,
   getBody: vi.fn(),
   githubToken: "some-token",
@@ -49,7 +51,8 @@ async function runMain(
   vi.resetModules()
   const comment = await import("../src/comment")
   vi.mocked(comment.findPreviousComment).mockResolvedValue(null)
-  vi.mocked(comment.createComment).mockResolvedValue({data: {id: 456}} as any)
+  vi.mocked(comment.getCommentById).mockResolvedValue(undefined)
+  vi.mocked(comment.createComment).mockResolvedValue({data: {id: 456, node_id: "IC_new"}} as any)
   vi.mocked(comment.deleteComment).mockResolvedValue(undefined)
   vi.mocked(comment.updateComment).mockResolvedValue(undefined)
   vi.mocked(comment.minimizeComment).mockResolvedValue(undefined)
@@ -64,6 +67,7 @@ async function runMain(
 
 beforeEach(() => {
   mockConfig.append = false
+  mockConfig.commentId = ""
   mockConfig.deleteOldComment = false
   mockConfig.getBody = vi.fn().mockResolvedValue("test body")
   mockConfig.githubToken = "some-token"
@@ -226,6 +230,7 @@ describe("run", () => {
       "",
     )
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_id", 456)
+    expect(core.setOutput).toHaveBeenCalledWith("created_comment_node_id", "IC_new")
   })
 
   test("skips update when onlyCreateComment is true and previous comment exists", async () => {
@@ -288,6 +293,7 @@ describe("run", () => {
       "previous body content",
     )
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_id", 456)
+    expect(core.setOutput).toHaveBeenCalledWith("created_comment_node_id", "IC_new")
   })
 
   test("minimizes and recreates comment when hideAndRecreate is true", async () => {
@@ -309,6 +315,7 @@ describe("run", () => {
       "",
     )
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_id", 456)
+    expect(core.setOutput).toHaveBeenCalledWith("created_comment_node_id", "IC_new")
   })
 
   test("updates existing comment by default", async () => {
@@ -324,5 +331,63 @@ describe("run", () => {
       "",
       "previous body content",
     )
+  })
+
+  test("sets previous_comment_node_id alongside deprecated previous_comment_id", async () => {
+    const previous = {id: "existing-id", body: "old body"}
+    const {core} = await runMain(({comment}) => {
+      vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
+    })
+    expect(core.setOutput).toHaveBeenCalledWith("previous_comment_id", "existing-id")
+    expect(core.setOutput).toHaveBeenCalledWith("previous_comment_node_id", "existing-id")
+  })
+
+  test("uses comment found by commentId without searching by header", async () => {
+    mockConfig.commentId = "IC_target"
+    const previous = {id: "IC_target", body: "old body", isMinimized: true}
+    const {comment, core} = await runMain(({comment}) => {
+      vi.mocked(comment.getCommentById).mockResolvedValue(previous as any)
+    })
+    expect(comment.getCommentById).toHaveBeenCalledWith(
+      expect.anything(),
+      mockConfig.repo,
+      123,
+      "IC_target",
+    )
+    expect(comment.findPreviousComment).not.toHaveBeenCalled()
+    expect(core.setOutput).toHaveBeenCalledWith("previous_comment_node_id", "IC_target")
+    expect(comment.updateComment).toHaveBeenCalledWith(
+      expect.anything(),
+      "IC_target",
+      "test body",
+      "",
+      undefined,
+    )
+  })
+
+  test("falls back to header search when commentId is not found", async () => {
+    mockConfig.commentId = "IC_missing"
+    const previous = {id: "existing-id", body: "old body"}
+    const {comment} = await runMain(({comment}) => {
+      vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
+    })
+    expect(comment.getCommentById).toHaveBeenCalled()
+    expect(comment.findPreviousComment).toHaveBeenCalled()
+    expect(comment.updateComment).toHaveBeenCalledWith(
+      expect.anything(),
+      "existing-id",
+      "test body",
+      "",
+      undefined,
+    )
+  })
+
+  test("fails when getCommentById throws", async () => {
+    mockConfig.commentId = "123"
+    const {comment, core} = await runMain(({comment}) => {
+      vi.mocked(comment.getCommentById).mockRejectedValue(new Error("bad id"))
+    })
+    expect(core.setFailed).toHaveBeenCalledWith("bad id")
+    expect(comment.updateComment).not.toHaveBeenCalled()
   })
 })

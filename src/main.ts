@@ -6,11 +6,13 @@ import {
   deleteComment,
   findPreviousComment,
   getBodyOf,
+  getCommentById,
   minimizeComment,
   updateComment,
 } from "./comment"
 import {
   append,
+  commentId,
   deleteOldComment,
   getBody,
   githubToken,
@@ -55,9 +57,12 @@ async function run(): Promise<undefined> {
     validateBody(body, deleteOldComment, hideOldComment)
 
     const octokit = github.getOctokit(githubToken)
-    const previous = await findPreviousComment(octokit, repo, pullRequestNumber, header)
+    const previous =
+      (commentId && (await getCommentById(octokit, repo, pullRequestNumber, commentId))) ||
+      (await findPreviousComment(octokit, repo, pullRequestNumber, header))
 
     core.setOutput("previous_comment_id", previous?.id)
+    core.setOutput("previous_comment_node_id", previous?.id)
 
     if (!previous) {
       if (onlyUpdateComment || hideOldComment || deleteOldComment) {
@@ -65,6 +70,7 @@ async function run(): Promise<undefined> {
       }
       const created = await createComment(octokit, repo, pullRequestNumber, body, header)
       core.setOutput("created_comment_id", created?.data.id)
+      core.setOutput("created_comment_node_id", created?.data.node_id)
       return
     }
 
@@ -101,6 +107,7 @@ async function run(): Promise<undefined> {
         previousBody,
       )
       core.setOutput("created_comment_id", created?.data.id)
+      core.setOutput("created_comment_node_id", created?.data.node_id)
       return
     }
 
@@ -108,6 +115,7 @@ async function run(): Promise<undefined> {
       await minimizeComment(octokit, previous.id, hideClassify)
       const created = await createComment(octokit, repo, pullRequestNumber, body, header)
       core.setOutput("created_comment_id", created?.data.id)
+      core.setOutput("created_comment_node_id", created?.data.node_id)
       return
     }
 
