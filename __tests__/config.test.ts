@@ -6,6 +6,7 @@ vi.mock("@actions/core", () => ({
   getBooleanInput: vi.fn().mockReturnValue(false),
   getMultilineInput: vi.fn().mockReturnValue([]),
   setFailed: vi.fn(),
+  warning: vi.fn(),
 }))
 
 const mockContext = vi.hoisted(() => ({
@@ -201,14 +202,15 @@ describe("getBody", () => {
     vi.mocked(core.getMultilineInput).mockReturnValue(["__tests__/assets/not_exists"])
     mockGlobCreate.mockResolvedValue({glob: vi.fn().mockResolvedValue([])})
     expect(await config.getBody()).toBe("")
+    expect(core.warning).toHaveBeenCalledWith("No files matched path: __tests__/assets/not_exists")
   })
 
-  test("returns empty string and calls setFailed when glob throws", async () => {
+  test("rejects without calling setFailed when glob throws", async () => {
     const {config, core} = await loadConfig()
     vi.mocked(core.getMultilineInput).mockReturnValue(["__tests__/assets/result"])
     mockGlobCreate.mockRejectedValue(new Error("glob error"))
-    expect(await config.getBody()).toBe("")
-    expect(core.setFailed).toHaveBeenCalledWith("glob error")
+    await expect(config.getBody()).rejects.toThrow("glob error")
+    expect(core.setFailed).not.toHaveBeenCalled()
   })
 
   test("embeds file content in message when {{{content}}} placeholder is used", async () => {
@@ -261,6 +263,9 @@ describe("getBody", () => {
       glob: vi.fn().mockResolvedValue([resolve("__tests__/assets/result")]),
     })
     expect(await config.getBody()).toBe("no placeholder here")
+    expect(core.warning).toHaveBeenCalledWith(
+      "message does not contain the {{{content}}} placeholder, so the content of path is ignored",
+    )
   })
 
   test("embeds multiple files content in message when {{{content}}} placeholder is used", async () => {

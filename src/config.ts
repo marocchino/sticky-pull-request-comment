@@ -54,23 +54,27 @@ export async function getBody(): Promise<string> {
   const messageInput = core.getInput("message", {required: false})
 
   if (pathInput && pathInput.length > 0) {
-    try {
-      const globber = await create(pathInput.join("\n"), {
-        followSymbolicLinks,
-        matchDirectories: false,
-      })
-      const fileContent = (await globber.glob()).map(path => readFileSync(path, "utf-8")).join("\n")
-      if (messageInput) {
-        // Use a replacer function so `$&`, `$$`, etc. in file content are inserted literally
-        return messageInput.replace("{{{content}}}", () => fileContent)
-      }
-      return fileContent
-    } catch (error) {
-      if (error instanceof Error) {
-        core.setFailed(error.message)
-      }
-      return ""
+    // Errors (e.g. an invalid glob or an unreadable file) propagate to run(),
+    // which reports them once via core.setFailed.
+    const globber = await create(pathInput.join("\n"), {
+      followSymbolicLinks,
+      matchDirectories: false,
+    })
+    const files = await globber.glob()
+    if (files.length === 0) {
+      core.warning(`No files matched path: ${pathInput.join(", ")}`)
     }
+    const fileContent = files.map(path => readFileSync(path, "utf-8")).join("\n")
+    if (messageInput) {
+      if (!messageInput.includes("{{{content}}}")) {
+        core.warning(
+          "message does not contain the {{{content}}} placeholder, so the content of path is ignored",
+        )
+      }
+      // Use a replacer function so `$&`, `$$`, etc. in file content are inserted literally
+      return messageInput.replace("{{{content}}}", () => fileContent)
+    }
+    return fileContent
   }
   return messageInput
 }
