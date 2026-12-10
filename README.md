@@ -244,7 +244,7 @@ Boolean inputs default to `false`; set them to `true` only when you need them.
 
 ### `hide_classify`
 
-**Optional** Reason used when hiding a comment with `hide` or `hide_and_recreate`. One of `SPAM`, `ABUSE`, `OFF_TOPIC`, `OUTDATED`, `DUPLICATE`, `RESOLVED`. Defaults to `OUTDATED`.
+**Optional** Reason used when hiding a comment with `hide` or `hide_and_recreate`. One of `SPAM`, `ABUSE`, `OFF_TOPIC`, `OUTDATED`, `DUPLICATE`, `RESOLVED`, `LOW_QUALITY`. Defaults to `OUTDATED`.
 
 ### `hide_details`
 

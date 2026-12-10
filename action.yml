@@ -48,7 +48,7 @@ inputs:
     default: "false"
     required: false
   hide_classify:
-    description: "Reason used when hiding a comment with hide or hide_and_recreate. One of SPAM, ABUSE, OFF_TOPIC, OUTDATED, DUPLICATE, RESOLVED."
+    description: "Reason used when hiding a comment with hide or hide_and_recreate. One of SPAM, ABUSE, OFF_TOPIC, OUTDATED, DUPLICATE, RESOLVED, LOW_QUALITY."
     default: "OUTDATED"
     required: false
   message:
