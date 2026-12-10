@@ -1,5 +1,5 @@
-import {afterEach, describe, expect, test, vi} from "vitest"
 import {resolve} from "node:path"
+import {afterEach, describe, expect, test, vi} from "vitest"
 
 vi.mock("@actions/core", () => ({
   getInput: vi.fn().mockReturnValue(""),
@@ -29,9 +29,7 @@ afterEach(() => {
   mockGlobCreate.mockReset()
 })
 
-async function loadConfig(
-  setup?: (mocks: {core: typeof import("@actions/core")}) => void,
-) {
+async function loadConfig(setup?: (mocks: {core: typeof import("@actions/core")}) => void) {
   vi.resetModules()
   const core = await import("@actions/core")
   // vi.resetModules clears the config module cache but not mock instances,
@@ -133,7 +131,9 @@ test("hideAndRecreate", async () => {
 
 test("hideClassify", async () => {
   const {config} = await loadConfig(({core}) => {
-    vi.mocked(core.getInput).mockImplementation(name => (name === "hide_classify" ? "OFF_TOPIC" : ""))
+    vi.mocked(core.getInput).mockImplementation(name =>
+      name === "hide_classify" ? "OFF_TOPIC" : "",
+    )
   })
   expect(config.hideClassify).toBe("OFF_TOPIC")
 })

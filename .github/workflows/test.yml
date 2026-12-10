@@ -52,5 +52,3 @@ jobs:
         run: |
           echo "::error::npm run all failed (exit ${{ steps.all.outputs.status }})"
           exit 1
-      - name: Lint
-        run: npm run lint

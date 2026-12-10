@@ -3,7 +3,7 @@
   "version": "3.0.4",
   "private": true,
   "description": "Create comment on pull request, if exists update that comment.",
-  "main": "lib/main.js",
+  "main": "dist/index.js",
   "scripts": {
     "build": "tsc --noEmit",
     "format": "biome format --write .",
@@ -19,23 +19,24 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/actions/typescript-action.git"
+    "url": "git+https://github.com/marocchino/sticky-pull-request-comment.git"
   },
   "keywords": [
     "actions",
-    "node",
-    "setup"
+    "github-actions",
+    "pull-request",
+    "comment"
   ],
   "author": "marocchino",
   "license": "MIT",
   "dependencies": {
     "@actions/core": "^3.0.1",
     "@actions/github": "^9.1.1",
-    "@actions/glob": "^0.7.0",
-    "@octokit/graphql-schema": "^15.26.1"
+    "@actions/glob": "^0.7.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
+    "@octokit/graphql-schema": "^15.26.1",
     "@rollup/plugin-commonjs": "^29.0.3",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-typescript": "^12.3.0",

@@ -6,9 +6,19 @@ updates:
       interval: "daily"
       time: "05:00"
       timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 3
   - package-ecosystem: npm
     directory: "/"
     schedule:
       interval: daily
       time: "20:00"
     open-pull-requests-limit: 10
+    cooldown:
+      default-days: 3
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch

@@ -45,9 +45,7 @@ vi.mock("../src/config", () => mockConfig)
 
 const flushPromises = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 
-async function runMain(
-  setup?: (mocks: {comment: typeof import("../src/comment")}) => void,
-) {
+async function runMain(setup?: (mocks: {comment: typeof import("../src/comment")}) => void) {
   vi.resetModules()
   const comment = await import("../src/comment")
   vi.mocked(comment.findPreviousComment).mockResolvedValue(null)
