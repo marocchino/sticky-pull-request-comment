@@ -216,11 +216,11 @@ For more detailed information about permissions, you can read from the link belo
 
 ### `append`
 
-**Optional** Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this option when you don't need it.
+**Optional** Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this option when you don't need it. Only works when the existing comment is updated (the default mode or `only_update`), so it cannot be used together with `recreate`, `hide_and_recreate`, `delete`, `hide`, `only_create` or `skip_unchanged`.
 
 ### `recreate`
 
-**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it.
+**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it. Cannot be used together with `append`.
 
 ### `delete`
 
@@ -244,11 +244,11 @@ For more detailed information about permissions, you can read from the link belo
 
 ### `hide_details`
 
-**Optional** Hide summary tags in the previously created comment. Only `true` is allowed. Just skip this item when you don't need it.
+**Optional** Hide summary tags in the previously created comment. Only `true` is allowed. Just skip this item when you don't need it. Requires `append`.
 
 ### `hide_and_recreate`
 
-**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it.
+**Optional** Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this option when you don't need it. Cannot be used together with `append`.
 
 ### `message`
 
@@ -276,11 +276,11 @@ For more detailed information about permissions, you can read from the link belo
 
 ### `ignore_empty`
 
-**Optional** By default this is `false`. If set to `true`, no comment will be posted if the comment body is empty. Note that enabling this will prevent comment hiding & deletion from working when the body is empty.
+**Optional** By default this is `false`. If set to `true`, no comment will be posted if the comment body is empty. It has no effect on `delete` and `hide`, which don't need a body.
 
 ### `skip_unchanged`
 
-**Optional** By default this is `false`. If set to `true`, recreating or updating a comment will be skipped if the new message is identical to the current message.
+**Optional** By default this is `false`. If set to `true`, recreating or updating a comment will be skipped if the new message is identical to the current message. Cannot be used together with `append`.
 
 ### `comment_id`
 

@@ -16,11 +16,11 @@ inputs:
     default: ""
     required: false
   append:
-    description: "Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Indicate if new comment messages should be appended to previous comment message. Only `true` is allowed. Just skip this item when you don't need it. Only works when the existing comment is updated (the default mode or only_update), so it cannot be used together with recreate, hide_and_recreate, delete, hide, only_create or skip_unchanged."
     default: "false"
     required: false
   recreate:
-    description: "Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Indicate if previous comment should be removed before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
     default: "false"
     required: false
   delete:
@@ -36,7 +36,7 @@ inputs:
     default: "false"
     required: false
   hide_details:
-    description: "hide summary tags in the previously created comment. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "hide summary tags in the previously created comment. Only `true` is allowed. Just skip this item when you don't need it. Requires append."
     default: "false"
     required: false
   hide:
@@ -44,7 +44,7 @@ inputs:
     default: "false"
     required: false
   hide_and_recreate:
-    description: "Indicate if previous comment should be hide before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "Indicate if previous comment should be hide before creating a new comment. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
     default: "false"
     required: false
   hide_classify:
@@ -58,11 +58,11 @@ inputs:
     description: "glob path to file(s) containing comment message. When message is also provided and contains `{{{content}}}`, the file content is embedded at that placeholder position."
     required: false
   ignore_empty:
-    description: "Indicates whether to ignore missing or empty messages"
+    description: "Indicates whether to ignore missing or empty messages. Has no effect on delete and hide."
     default: "false"
     required: false
   skip_unchanged:
-    description: "only update or recreate if message is different from previous. Only `true` is allowed. Just skip this item when you don't need it."
+    description: "only update or recreate if message is different from previous. Only `true` is allowed. Just skip this item when you don't need it. Cannot be used together with append."
     default: "false"
     required: false
   follow_symbolic_links:

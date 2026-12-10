@@ -112,6 +112,71 @@ describe("run", () => {
     expect(core.setFailed).toHaveBeenCalledWith("Either message or path input is required")
   })
 
+  test("fails when append and recreate are both true", async () => {
+    mockConfig.append = true
+    mockConfig.recreate = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "append and recreate cannot be set to true simultaneously",
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
+  test("fails when append and hideAndRecreate are both true", async () => {
+    mockConfig.append = true
+    mockConfig.hideAndRecreate = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "append and hide_and_recreate cannot be set to true simultaneously",
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
+  test("fails when append and skipUnchanged are both true", async () => {
+    mockConfig.append = true
+    mockConfig.skipUnchanged = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "append and skip_unchanged cannot be set to true simultaneously",
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
+  test("fails when hideDetails is true without append", async () => {
+    mockConfig.hideDetails = true
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith("hide_details requires append to be set to true")
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+  })
+
+  test("deletes previous comment even when body is empty and ignoreEmpty is true", async () => {
+    mockConfig.getBody = vi.fn().mockResolvedValue("")
+    mockConfig.ignoreEmpty = true
+    mockConfig.deleteOldComment = true
+    const previous = {id: "existing-id", body: "old body"}
+    const {comment, core} = await runMain(({comment}) => {
+      vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
+    })
+    expect(core.info).not.toHaveBeenCalledWith("no body given: skip step by ignoreEmpty")
+    expect(comment.deleteComment).toHaveBeenCalledWith(expect.anything(), "existing-id")
+  })
+
+  test("hides previous comment even when body is empty and ignoreEmpty is true", async () => {
+    mockConfig.getBody = vi.fn().mockResolvedValue("")
+    mockConfig.ignoreEmpty = true
+    mockConfig.hideOldComment = true
+    const previous = {id: "existing-id", body: "old body"}
+    const {comment, core} = await runMain(({comment}) => {
+      vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
+    })
+    expect(core.info).not.toHaveBeenCalledWith("no body given: skip step by ignoreEmpty")
+    expect(comment.minimizeComment).toHaveBeenCalledWith(
+      expect.anything(),
+      "existing-id",
+      "OUTDATED",
+    )
+  })
+
   test("fails when deleteOldComment and recreate are both true", async () => {
     mockConfig.deleteOldComment = true
     mockConfig.recreate = true
@@ -279,7 +344,6 @@ describe("run", () => {
     const previous = {id: "existing-id", body: "old body"}
     const {comment, core} = await runMain(({comment}) => {
       vi.mocked(comment.findPreviousComment).mockResolvedValue(previous as any)
-      vi.mocked(comment.getBodyOf).mockReturnValue("previous body content")
     })
     expect(comment.deleteComment).toHaveBeenCalledWith(expect.anything(), "existing-id")
     expect(comment.createComment).toHaveBeenCalledWith(
@@ -288,7 +352,6 @@ describe("run", () => {
       expect.anything(),
       "test body",
       "",
-      "previous body content",
     )
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_id", 456)
     expect(core.setOutput).toHaveBeenCalledWith("created_comment_node_id", "IC_new")

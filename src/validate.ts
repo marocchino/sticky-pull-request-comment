@@ -33,3 +33,38 @@ export function validateExclusiveModes(
     throw new Error(`${joined} cannot be set to true simultaneously`)
   }
 }
+
+export interface AppendOptions {
+  append: boolean
+  hideDetails: boolean
+  skipUnchanged: boolean
+  deleteOldComment: boolean
+  recreate: boolean
+  onlyCreateComment: boolean
+  hideOldComment: boolean
+  hideAndRecreate: boolean
+}
+
+// `append` only makes sense when an existing comment is updated in place
+// (the default mode or only_update). Reject combinations that would
+// silently ignore it, and options that depend on it.
+export function validateAppend(options: AppendOptions): void {
+  if (options.hideDetails && !options.append) {
+    throw new Error("hide_details requires append to be set to true")
+  }
+  if (!options.append) return
+
+  const conflicting: [string, boolean][] = [
+    ["recreate", options.recreate],
+    ["hide_and_recreate", options.hideAndRecreate],
+    ["delete", options.deleteOldComment],
+    ["hide", options.hideOldComment],
+    ["only_create", options.onlyCreateComment],
+    ["skip_unchanged", options.skipUnchanged],
+  ]
+  for (const [name, enabled] of conflicting) {
+    if (enabled) {
+      throw new Error(`append and ${name} cannot be set to true simultaneously`)
+    }
+  }
+}
