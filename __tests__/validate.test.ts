@@ -4,6 +4,7 @@ import {
   validateAppend,
   validateBody,
   validateExclusiveModes,
+  validateHideClassify,
 } from "../src/validate"
 
 describe("validateBody", () => {
@@ -137,6 +138,21 @@ describe("validateAppend", () => {
   test("throws when hide_details is set without append", () => {
     expect(() => validateAppend({...none, hideDetails: true})).toThrow(
       "hide_details requires append to be set to true",
+    )
+  })
+})
+
+describe("validateHideClassify", () => {
+  test.each(["ABUSE", "DUPLICATE", "LOW_QUALITY", "OFF_TOPIC", "OUTDATED", "RESOLVED", "SPAM"])(
+    "accepts %s",
+    value => {
+      expect(() => validateHideClassify(value)).not.toThrow()
+    },
+  )
+
+  test.each(["", "outdated", "INVALID", "toString"])("rejects %j", value => {
+    expect(() => validateHideClassify(value)).toThrow(
+      `hide_classify must be one of ABUSE, DUPLICATE, LOW_QUALITY, OFF_TOPIC, OUTDATED, RESOLVED, SPAM, but got "${value}"`,
     )
   })
 })

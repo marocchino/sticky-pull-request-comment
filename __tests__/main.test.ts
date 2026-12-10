@@ -177,6 +177,17 @@ describe("run", () => {
     )
   })
 
+  test("fails when hideClassify is not a valid classifier", async () => {
+    mockConfig.hideOldComment = true
+    mockConfig.hideClassify = "INVALID"
+    const {comment, core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith(
+      'hide_classify must be one of ABUSE, DUPLICATE, LOW_QUALITY, OFF_TOPIC, OUTDATED, RESOLVED, SPAM, but got "INVALID"',
+    )
+    expect(mockConfig.getBody).not.toHaveBeenCalled()
+    expect(comment.minimizeComment).not.toHaveBeenCalled()
+  })
+
   test("fails when deleteOldComment and recreate are both true", async () => {
     mockConfig.deleteOldComment = true
     mockConfig.recreate = true
