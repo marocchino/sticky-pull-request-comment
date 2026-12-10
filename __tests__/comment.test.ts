@@ -7,6 +7,7 @@ import {
   deleteComment,
   findPreviousComment,
   getBodyOf,
+  getCommentById,
   updateComment,
   minimizeComment,
   commentsEqual
@@ -98,6 +99,78 @@ it("findPreviousComment", async () => {
     number: 123,
     owner: "marocchino",
     repo: "sticky-pull-request-comment"
+  })
+})
+
+describe("getCommentById", () => {
+  const octokit = getOctokit("github-token")
+  const viewer = {login: "github-actions[bot]"}
+  const node = {
+    id: "IC_target",
+    author: {login: "github-actions"},
+    isMinimized: true,
+    body: "previous message\n<!-- Sticky Pull Request Comment -->",
+    pullRequest: {
+      number: 123,
+      repository: {nameWithOwner: "Marocchino/Sticky-Pull-Request-Comment"},
+    },
+  }
+
+  beforeEach(() => {
+    vi.mocked(core.warning).mockClear()
+  })
+
+  it("returns the comment even if it is minimized", async () => {
+    vi.spyOn(octokit, "graphql").mockResolvedValue({viewer, node} as any)
+    expect(await getCommentById(octokit, repo, 123, "IC_target")).toBe(node)
+    expect(octokit.graphql).toBeCalledWith(expect.any(String), {id: "IC_target"})
+  })
+
+  it("throws for numeric ids", async () => {
+    const spy = vi.spyOn(octokit, "graphql")
+    spy.mockClear()
+    await expect(getCommentById(octokit, repo, 123, "456")).rejects.toThrow(
+      "comment_id must be a GraphQL node ID",
+    )
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it("returns undefined when the comment is on another pull request", async () => {
+    vi.spyOn(octokit, "graphql").mockResolvedValue({
+      viewer,
+      node: {...node, pullRequest: {...node.pullRequest, number: 999}},
+    } as any)
+    expect(await getCommentById(octokit, repo, 123, "IC_target")).toBeUndefined()
+    expect(core.warning).toHaveBeenCalled()
+  })
+
+  it("returns undefined when the comment is in another repository", async () => {
+    vi.spyOn(octokit, "graphql").mockResolvedValue({
+      viewer,
+      node: {...node, pullRequest: {number: 123, repository: {nameWithOwner: "other/repo"}}},
+    } as any)
+    expect(await getCommentById(octokit, repo, 123, "IC_target")).toBeUndefined()
+  })
+
+  it("returns undefined when the comment is not an issue comment", async () => {
+    vi.spyOn(octokit, "graphql").mockResolvedValue({viewer, node: {}} as any)
+    expect(await getCommentById(octokit, repo, 123, "PR_xxx")).toBeUndefined()
+  })
+
+  it("returns undefined when the comment was written by someone else", async () => {
+    vi.spyOn(octokit, "graphql").mockResolvedValue({
+      viewer,
+      node: {...node, author: {login: "some-user"}},
+    } as any)
+    expect(await getCommentById(octokit, repo, 123, "IC_target")).toBeUndefined()
+  })
+
+  it("returns undefined and warns when the lookup fails", async () => {
+    vi.spyOn(octokit, "graphql").mockRejectedValue(new Error("Could not resolve to a node"))
+    expect(await getCommentById(octokit, repo, 123, "IC_gone")).toBeUndefined()
+    expect(core.warning).toHaveBeenCalledWith(
+      "Could not find comment IC_gone: Could not resolve to a node",
+    )
   })
 })
 

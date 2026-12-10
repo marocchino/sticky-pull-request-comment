@@ -168,6 +168,22 @@ with:
   hide_classify: "OUTDATED"
 ```
 
+### Update the same comment later in a long-running job
+
+If a newer run hides or recreates the comment while this run is still going (e.g. with `hide_and_recreate`), searching by `header` at the end would find the newer run's comment. Pass the ID from the earlier step to keep updating this run's own comment.
+
+```yaml
+- id: start
+  uses: marocchino/sticky-pull-request-comment@v3
+  with:
+    message: "Running…"
+- run: ./long-running-task.sh
+- uses: marocchino/sticky-pull-request-comment@v3
+  with:
+    comment_id: ${{ steps.start.outputs.created_comment_node_id || steps.start.outputs.previous_comment_node_id }}
+    message: "Done"
+```
+
 ### Error: Resource not accessible by integration
 
 This tool requires write permission, and that message means the requester does not have enough permission.
@@ -266,19 +282,31 @@ For more detailed information about permissions, you can read from the link belo
 
 **Optional** By default this is `false`. If set to `true`, recreating or updating a comment will be skipped if the new message is identical to the current message.
 
+### `comment_id`
+
+**Optional** GraphQL node ID of the comment to target, such as `created_comment_node_id` or `previous_comment_node_id` from an earlier step. When set, that comment is used instead of searching by `header`, even if it is hidden. The comment must belong to the same pull request and be written by the same user as the token. If it is not found, the action falls back to searching by `header`. Numeric IDs (`created_comment_id`) are not accepted.
+
 ### `GITHUB_TOKEN`
 
 **Optional**, You can set [PAT](https://docs.github.com/en/github/authenticating-to-github/creating-a-personal-access-token) here. If not set, this will use `${{ github.token }}`.
 
 ## Outputs
 
+### `previous_comment_node_id`
+
+GraphQL node ID of previous comment, if found
+
 ### `previous_comment_id`
 
-ID of previous comment, if found
+**Deprecated**: use `previous_comment_node_id` instead. Same value as `previous_comment_node_id`.
 
 ### `created_comment_id`
 
 ID of newly created comment, if any
+
+### `created_comment_node_id`
+
+GraphQL node ID of newly created comment, if any
 
 ## Any problem?
 

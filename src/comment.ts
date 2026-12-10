@@ -81,6 +81,72 @@ export async function findPreviousComment(
   return undefined
 }
 
+export async function getCommentById(
+  octokit: InstanceType<typeof GitHub>,
+  repo: {
+    owner: string
+    repo: string
+  },
+  number: number,
+  id: string,
+): Promise<IssueComment | undefined> {
+  if (/^\d+$/.test(id)) {
+    throw new Error(
+      "comment_id must be a GraphQL node ID. Use `created_comment_node_id` or `previous_comment_node_id` instead of the numeric ID.",
+    )
+  }
+
+  let data: {node: IssueComment | null; viewer: User}
+  try {
+    data = await octokit.graphql(
+      `
+      query($id: ID!) {
+        viewer { login }
+        node(id: $id) {
+          ... on IssueComment {
+            id
+            author {
+              login
+            }
+            isMinimized
+            body
+            pullRequest {
+              number
+              repository {
+                nameWithOwner
+              }
+            }
+          }
+        }
+      }
+      `,
+      {id},
+    )
+  } catch (error) {
+    core.warning(
+      `Could not find comment ${id}: ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return undefined
+  }
+
+  const {node, viewer} = data
+  const pullRequest = node?.pullRequest
+  if (
+    !node?.id ||
+    pullRequest?.number !== number ||
+    pullRequest.repository.nameWithOwner.toLowerCase() !==
+      `${repo.owner}/${repo.repo}`.toLowerCase()
+  ) {
+    core.warning(`Comment ${id} does not belong to pull request #${number}`)
+    return undefined
+  }
+  if (node.author?.login !== viewer.login.replace("[bot]", "")) {
+    core.warning(`Comment ${id} was not created by ${viewer.login}`)
+    return undefined
+  }
+  return node
+}
+
 export async function updateComment(
   octokit: InstanceType<typeof GitHub>,
   id: string,

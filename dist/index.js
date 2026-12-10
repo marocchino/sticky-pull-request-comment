@@ -33807,6 +33807,53 @@ async function findPreviousComment(octokit, repo, number, header) {
     }
     return undefined;
 }
+async function getCommentById(octokit, repo, number, id) {
+    if (/^\d+$/.test(id)) {
+        throw new Error("comment_id must be a GraphQL node ID. Use `created_comment_node_id` or `previous_comment_node_id` instead of the numeric ID.");
+    }
+    let data;
+    try {
+        data = await octokit.graphql(`
+      query($id: ID!) {
+        viewer { login }
+        node(id: $id) {
+          ... on IssueComment {
+            id
+            author {
+              login
+            }
+            isMinimized
+            body
+            pullRequest {
+              number
+              repository {
+                nameWithOwner
+              }
+            }
+          }
+        }
+      }
+      `, { id });
+    }
+    catch (error) {
+        warning(`Could not find comment ${id}: ${error instanceof Error ? error.message : String(error)}`);
+        return undefined;
+    }
+    const { node, viewer } = data;
+    const pullRequest = node?.pullRequest;
+    if (!node?.id ||
+        pullRequest?.number !== number ||
+        pullRequest.repository.nameWithOwner.toLowerCase() !==
+            `${repo.owner}/${repo.repo}`.toLowerCase()) {
+        warning(`Comment ${id} does not belong to pull request #${number}`);
+        return undefined;
+    }
+    if (node.author?.login !== viewer.login.replace("[bot]", "")) {
+        warning(`Comment ${id} was not created by ${viewer.login}`);
+        return undefined;
+    }
+    return node;
+}
 async function updateComment(octokit, id, body, header, previousBody) {
     if (!body && !previousBody)
         return warning("Comment body cannot be blank");
@@ -38052,6 +38099,7 @@ const pullRequestNumber = +getInput("number_force", { required: false }) ||
     +getInput("number", { required: false });
 const repo = buildRepo();
 const header = getInput("header", { required: false });
+const commentId = getInput("comment_id", { required: false });
 const append = getBooleanInput("append", { required: true });
 const hideDetails = getBooleanInput("hide_details", {
     required: true,
@@ -38149,14 +38197,17 @@ async function run() {
         }
         validateBody(body, deleteOldComment, hideOldComment);
         const octokit = getOctokit(githubToken);
-        const previous = await findPreviousComment(octokit, repo, pullRequestNumber, header);
+        const previous = (commentId && (await getCommentById(octokit, repo, pullRequestNumber, commentId))) ||
+            (await findPreviousComment(octokit, repo, pullRequestNumber, header));
         setOutput("previous_comment_id", previous?.id);
+        setOutput("previous_comment_node_id", previous?.id);
         if (!previous) {
             if (onlyUpdateComment || hideOldComment || deleteOldComment) {
                 return;
             }
             const created = await createComment(octokit, repo, pullRequestNumber, body, header);
             setOutput("created_comment_id", created?.data.id);
+            setOutput("created_comment_node_id", created?.data.node_id);
             return;
         }
         if (onlyCreateComment) {
@@ -38181,12 +38232,14 @@ async function run() {
             await deleteComment(octokit, previous.id);
             const created = await createComment(octokit, repo, pullRequestNumber, body, header, previousBody);
             setOutput("created_comment_id", created?.data.id);
+            setOutput("created_comment_node_id", created?.data.node_id);
             return;
         }
         if (hideAndRecreate) {
             await minimizeComment(octokit, previous.id, hideClassify);
             const created = await createComment(octokit, repo, pullRequestNumber, body, header);
             setOutput("created_comment_id", created?.data.id);
+            setOutput("created_comment_node_id", created?.data.node_id);
             return;
         }
         await updateComment(octokit, previous.id, body, header, previousBody);
