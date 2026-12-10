@@ -32,11 +32,11 @@ export async function findPreviousComment(
   number: number,
   header: string,
 ): Promise<IssueComment | undefined> {
-  let after = null
+  let after: string | null | undefined = null
   let hasNextPage = true
   const h = headerComment(header)
   while (hasNextPage) {
-    const data = await octokit.graphql<{repository: Repository; viewer: User}>(
+    const data: {repository: Repository; viewer: User} = await octokit.graphql(
       `
       query($repo: String! $owner: String! $number: Int! $after: String) {
         viewer { login }
@@ -62,10 +62,7 @@ export async function findPreviousComment(
       `,
       {...repo, after, number},
     )
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-    const viewer = data.viewer as User
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-    const repository = data.repository as Repository
+    const {viewer, repository} = data
     const target = repository.pullRequest?.comments?.nodes?.find(
       (node: IssueComment | null | undefined) =>
         node?.author?.login === viewer.login.replace("[bot]", "") &&

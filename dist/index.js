@@ -33792,10 +33792,7 @@ async function findPreviousComment(octokit, repo, number, header) {
         }
       }
       `, { ...repo, after, number });
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        const viewer = data.viewer;
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        const repository = data.repository;
+        const { viewer, repository } = data;
         const target = repository.pullRequest?.comments?.nodes?.find((node) => node?.author?.login === viewer.login.replace("[bot]", "") &&
             !node?.isMinimized &&
             node?.body?.includes(h));
@@ -38098,7 +38095,8 @@ async function getBody() {
             });
             const fileContent = (await globber.glob()).map(path => node_fs.readFileSync(path, "utf-8")).join("\n");
             if (messageInput) {
-                return messageInput.replace("{{{content}}}", fileContent);
+                // Use a replacer function so `$&`, `$$`, etc. in file content are inserted literally
+                return messageInput.replace("{{{content}}}", () => fileContent);
             }
             return fileContent;
         }

@@ -60,7 +60,8 @@ export async function getBody(): Promise<string> {
       })
       const fileContent = (await globber.glob()).map(path => readFileSync(path, "utf-8")).join("\n")
       if (messageInput) {
-        return messageInput.replace("{{{content}}}", fileContent)
+        // Use a replacer function so `$&`, `$$`, etc. in file content are inserted literally
+        return messageInput.replace("{{{content}}}", () => fileContent)
       }
       return fileContent
     } catch (error) {
