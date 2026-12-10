@@ -22,3 +22,9 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # @types/node must match the action runtime (runs.using: node24 in action.yml).
+      # Bump the major together with the runtime.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major

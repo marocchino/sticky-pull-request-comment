@@ -13,6 +13,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .tool-versions  # keep in sync with runs.using in action.yml
+          cache: npm
       - run: npm ci
       - name: Format Check  # before npm run all, which rewrites files with biome format --write
         run: npm run format-check
