@@ -106,6 +106,20 @@ describe("run", () => {
     expect(comment.findPreviousComment).not.toHaveBeenCalled()
   })
 
+  test("reports errors from getBody once via setFailed", async () => {
+    mockConfig.getBody = vi.fn().mockRejectedValue(new Error("glob error"))
+    const {comment, core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledTimes(1)
+    expect(core.setFailed).toHaveBeenCalledWith("glob error")
+    expect(comment.findPreviousComment).not.toHaveBeenCalled()
+  })
+
+  test("reports non-Error exceptions via setFailed", async () => {
+    mockConfig.getBody = vi.fn().mockRejectedValue("something went wrong")
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith("something went wrong")
+  })
+
   test("fails when body is empty and no delete or hide flags are set", async () => {
     mockConfig.getBody = vi.fn().mockResolvedValue("")
     const {core} = await runMain()
