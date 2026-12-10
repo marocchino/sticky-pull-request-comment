@@ -33792,10 +33792,7 @@ async function findPreviousComment(octokit, repo, number, header) {
         }
       }
       `, { ...repo, after, number });
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        const viewer = data.viewer;
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        const repository = data.repository;
+        const { viewer, repository } = data;
         const target = repository.pullRequest?.comments?.nodes?.find((node) => node?.author?.login === viewer.login.replace("[bot]", "") &&
             !node?.isMinimized &&
             node?.body?.includes(h));
@@ -33876,15 +33873,15 @@ async function updateComment(octokit, id, body, header, previousBody) {
         },
     });
 }
-async function createComment(octokit, repo, issue_number, body, header, previousBody) {
-    if (!body && !previousBody) {
+async function createComment(octokit, repo, issue_number, body, header) {
+    if (!body) {
         warning("Comment body cannot be blank");
         return;
     }
     return await octokit.rest.issues.createComment({
         ...repo,
         issue_number,
-        body: previousBody ? `${previousBody}\n${body}` : bodyWithHeader(body, header),
+        body: bodyWithHeader(body, header),
     });
 }
 async function deleteComment(octokit, id) {
@@ -38094,42 +38091,31 @@ function create(patterns, options) {
     });
 }
 
-const pullRequestNumber = +getInput("number_force", { required: false }) ||
-    context?.payload?.pull_request?.number ||
-    +getInput("number", { required: false });
-const repo = buildRepo();
-const header = getInput("header", { required: false });
-const commentId = getInput("comment_id", { required: false });
-const append = getBooleanInput("append", { required: true });
-const hideDetails = getBooleanInput("hide_details", {
-    required: true,
-});
-const recreate = getBooleanInput("recreate", { required: true });
-const hideAndRecreate = getBooleanInput("hide_and_recreate", {
-    required: true,
-});
-const hideClassify = getInput("hide_classify", {
-    required: true,
-});
-const deleteOldComment = getBooleanInput("delete", { required: true });
-const onlyCreateComment = getBooleanInput("only_create", {
-    required: true,
-});
-const onlyUpdateComment = getBooleanInput("only_update", {
-    required: true,
-});
-const skipUnchanged = getBooleanInput("skip_unchanged", {
-    required: true,
-});
-const hideOldComment = getBooleanInput("hide", { required: true });
-const githubToken = getInput("GITHUB_TOKEN", { required: true });
-const ignoreEmpty = getBooleanInput("ignore_empty", {
-    required: true,
-});
-function buildRepo() {
+// Reads the action inputs when called (not at import time), so input errors
+// are reported by run() and tests don't need to reload the module.
+function getConfig() {
     return {
-        owner: getInput("owner", { required: false }) || context.repo.owner,
-        repo: getInput("repo", { required: false }) || context.repo.repo,
+        pullRequestNumber: +getInput("number_force", { required: false }) ||
+            context?.payload?.pull_request?.number ||
+            +getInput("number", { required: false }),
+        repo: {
+            owner: getInput("owner", { required: false }) || context.repo.owner,
+            repo: getInput("repo", { required: false }) || context.repo.repo,
+        },
+        header: getInput("header", { required: false }),
+        commentId: getInput("comment_id", { required: false }),
+        append: getBooleanInput("append", { required: true }),
+        hideDetails: getBooleanInput("hide_details", { required: true }),
+        recreate: getBooleanInput("recreate", { required: true }),
+        hideAndRecreate: getBooleanInput("hide_and_recreate", { required: true }),
+        hideClassify: getInput("hide_classify", { required: true }),
+        deleteOldComment: getBooleanInput("delete", { required: true }),
+        onlyCreateComment: getBooleanInput("only_create", { required: true }),
+        onlyUpdateComment: getBooleanInput("only_update", { required: true }),
+        skipUnchanged: getBooleanInput("skip_unchanged", { required: true }),
+        hideOldComment: getBooleanInput("hide", { required: true }),
+        githubToken: getInput("GITHUB_TOKEN", { required: true }),
+        ignoreEmpty: getBooleanInput("ignore_empty", { required: true }),
     };
 }
 async function getBody() {
@@ -38139,23 +38125,25 @@ async function getBody() {
     });
     const messageInput = getInput("message", { required: false });
     if (pathInput && pathInput.length > 0) {
-        try {
-            const globber = await create(pathInput.join("\n"), {
-                followSymbolicLinks,
-                matchDirectories: false,
-            });
-            const fileContent = (await globber.glob()).map(path => node_fs.readFileSync(path, "utf-8")).join("\n");
-            if (messageInput) {
-                return messageInput.replace("{{{content}}}", fileContent);
-            }
-            return fileContent;
+        // Errors (e.g. an invalid glob or an unreadable file) propagate to run(),
+        // which reports them once via core.setFailed.
+        const globber = await create(pathInput.join("\n"), {
+            followSymbolicLinks,
+            matchDirectories: false,
+        });
+        const files = await globber.glob();
+        if (files.length === 0) {
+            warning(`No files matched path: ${pathInput.join(", ")}`);
         }
-        catch (error) {
-            if (error instanceof Error) {
-                setFailed(error.message);
+        const fileContent = files.map(path => node_fs.readFileSync(path, "utf-8")).join("\n");
+        if (messageInput) {
+            if (!messageInput.includes("{{{content}}}")) {
+                warning("message does not contain the {{{content}}} placeholder, so the content of path is ignored");
             }
-            return "";
+            // Use a replacer function so `$&`, `$$`, etc. in file content are inserted literally
+            return messageInput.replace("{{{content}}}", () => fileContent);
         }
+        return fileContent;
     }
     return messageInput;
 }
@@ -38182,16 +38170,69 @@ function validateExclusiveModes(deleteOldComment, recreate, onlyCreateComment, o
         throw new Error(`${joined} cannot be set to true simultaneously`);
     }
 }
+// `append` only makes sense when an existing comment is updated in place
+// (the default mode or only_update). Reject combinations that would
+// silently ignore it, and options that depend on it.
+function validateAppend(options) {
+    if (options.hideDetails && !options.append) {
+        throw new Error("hide_details requires append to be set to true");
+    }
+    if (!options.append)
+        return;
+    const conflicting = [
+        ["recreate", options.recreate],
+        ["hide_and_recreate", options.hideAndRecreate],
+        ["delete", options.deleteOldComment],
+        ["hide", options.hideOldComment],
+        ["only_create", options.onlyCreateComment],
+        ["skip_unchanged", options.skipUnchanged],
+    ];
+    for (const [name, enabled] of conflicting) {
+        if (enabled) {
+            throw new Error(`append and ${name} cannot be set to true simultaneously`);
+        }
+    }
+}
+// Typed as a Record so the TypeScript build fails when @octokit/graphql-schema
+// adds or removes a classifier, keeping this list in sync with the API.
+const HIDE_CLASSIFIERS = {
+    ABUSE: true,
+    DUPLICATE: true,
+    LOW_QUALITY: true,
+    OFF_TOPIC: true,
+    OUTDATED: true,
+    RESOLVED: true,
+    SPAM: true,
+};
+function validateHideClassify(hideClassify) {
+    if (!Object.hasOwn(HIDE_CLASSIFIERS, hideClassify)) {
+        const allowed = Object.keys(HIDE_CLASSIFIERS).join(", ");
+        throw new Error(`hide_classify must be one of ${allowed}, but got "${hideClassify}"`);
+    }
+}
 
 async function run() {
-    if (Number.isNaN(pullRequestNumber) || pullRequestNumber < 1) {
-        info("no pull request numbers given: skip step");
-        return;
-    }
     try {
+        const { append, commentId, deleteOldComment, githubToken, header, hideAndRecreate, hideClassify, hideDetails, hideOldComment, ignoreEmpty, onlyCreateComment, onlyUpdateComment, pullRequestNumber, recreate, repo, skipUnchanged, } = getConfig();
+        if (Number.isNaN(pullRequestNumber) || pullRequestNumber < 1) {
+            info("no pull request numbers given: skip step");
+            return;
+        }
         validateExclusiveModes(deleteOldComment, recreate, onlyCreateComment, onlyUpdateComment, hideOldComment, hideAndRecreate);
+        validateAppend({
+            append,
+            hideDetails,
+            skipUnchanged,
+            deleteOldComment,
+            recreate,
+            onlyCreateComment,
+            hideOldComment,
+            hideAndRecreate,
+        });
+        validateHideClassify(hideClassify);
         const body = await getBody();
-        if (!body && ignoreEmpty) {
+        // delete and hide don't use the body, so ignore_empty must not skip them
+        if (!body && ignoreEmpty && !deleteOldComment && !hideOldComment) {
             info("no body given: skip step by ignoreEmpty");
             return;
         }
@@ -38227,10 +38268,9 @@ async function run() {
             // don't recreate or update if the message is unchanged
             return;
         }
-        const previousBody = getBodyOf({ body: previous.body || "" }, append, hideDetails);
         if (recreate) {
             await deleteComment(octokit, previous.id);
-            const created = await createComment(octokit, repo, pullRequestNumber, body, header, previousBody);
+            const created = await createComment(octokit, repo, pullRequestNumber, body, header);
             setOutput("created_comment_id", created?.data.id);
             setOutput("created_comment_node_id", created?.data.node_id);
             return;
@@ -38242,12 +38282,11 @@ async function run() {
             setOutput("created_comment_node_id", created?.data.node_id);
             return;
         }
+        const previousBody = getBodyOf({ body: previous.body || "" }, append, hideDetails);
         await updateComment(octokit, previous.id, body, header, previousBody);
     }
     catch (error) {
-        if (error instanceof Error) {
-            setFailed(error.message);
-        }
+        setFailed(error instanceof Error ? error.message : String(error));
     }
 }
 run();
