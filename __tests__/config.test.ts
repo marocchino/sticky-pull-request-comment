@@ -31,17 +31,24 @@ afterEach(() => {
 })
 
 async function loadConfig(setup?: (mocks: {core: typeof import("@actions/core")}) => void) {
-  vi.resetModules()
   const core = await import("@actions/core")
-  // vi.resetModules clears the config module cache but not mock instances,
-  // so reset core back to default values before each test.
+  // Reset core back to default values before each test.
   vi.mocked(core.getInput).mockReturnValue("")
   vi.mocked(core.getBooleanInput).mockReturnValue(false)
   vi.mocked(core.getMultilineInput).mockReturnValue([])
   setup?.({core})
-  const config = await import("../src/config")
-  return {config, core}
+  const {getBody, getConfig} = await import("../src/config")
+  return {config: {...getConfig(), getBody}, core}
 }
+
+test("getConfig reads inputs when called, not when the module is imported", async () => {
+  const core = await import("@actions/core")
+  const {getConfig} = await import("../src/config")
+  vi.mocked(core.getInput).mockImplementation(name => (name === "header" ? "first" : ""))
+  expect(getConfig().header).toBe("first")
+  vi.mocked(core.getInput).mockImplementation(name => (name === "header" ? "second" : ""))
+  expect(getConfig().header).toBe("second")
+})
 
 describe("pullRequestNumber", () => {
   test("number_force takes highest priority", async () => {
