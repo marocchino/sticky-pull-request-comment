@@ -132,7 +132,12 @@ async function run(): Promise<undefined> {
     const previousBody = getBodyOf({body: previous.body || ""}, append, hideDetails)
     await updateComment(octokit, previous.id, body, header, previousBody)
   } catch (error) {
-    core.setFailed(error instanceof Error ? error.message : String(error))
+    const message = error instanceof Error ? error.message : String(error)
+    const status =
+      typeof error === "object" && error !== null && "status" in error
+        ? ` (HTTP ${String(error.status)})`
+        : ""
+    core.setFailed(message || `Request failed${status}`)
   }
 }
 

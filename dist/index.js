@@ -37495,7 +37495,11 @@ async function run() {
         await updateComment(octokit, previous.id, body, header, previousBody);
     }
     catch (error) {
-        setFailed(error instanceof Error ? error.message : String(error));
+        const message = error instanceof Error ? error.message : String(error);
+        const status = typeof error === "object" && error !== null && "status" in error
+            ? ` (HTTP ${String(error.status)})`
+            : "";
+        setFailed(message || `Request failed${status}`);
     }
 }
 run();
