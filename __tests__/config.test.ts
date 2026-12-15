@@ -1,3 +1,6 @@
+import {mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from "node:fs"
+import {tmpdir} from "node:os"
+import {join} from "node:path"
 import {afterEach, describe, expect, test, vi} from "vitest"
 
 vi.mock("@actions/core", () => ({
@@ -196,6 +199,35 @@ describe("getBody", () => {
     const {config, core} = await loadConfig()
     vi.mocked(core.getMultilineInput).mockReturnValue(["__tests__/assets"])
     expect(await config.getBody()).toContain("hey there")
+  })
+
+  describe("follow_symbolic_links", () => {
+    async function getBodyWithLink(follow: boolean) {
+      const dir = mkdtempSync(join(tmpdir(), "sticky-"))
+      try {
+        mkdirSync(join(dir, "src"))
+        writeFileSync(join(dir, "src", "real.md"), "real")
+        writeFileSync(join(dir, "src", "target.md"), "linked")
+        symlinkSync(join(dir, "src", "target.md"), join(dir, "link.md"))
+        writeFileSync(join(dir, "plain.md"), "plain")
+        const {config, core} = await loadConfig()
+        vi.mocked(core.getMultilineInput).mockReturnValue([join(dir, "*.md")])
+        vi.mocked(core.getBooleanInput).mockImplementation(
+          name => name === "follow_symbolic_links" && follow,
+        )
+        return await config.getBody()
+      } finally {
+        rmSync(dir, {recursive: true, force: true})
+      }
+    }
+
+    test("includes symlinked files when true", async () => {
+      expect(await getBodyWithLink(true)).toBe("linked\nplain")
+    })
+
+    test("skips symlinked files when false", async () => {
+      expect(await getBodyWithLink(false)).toBe("plain")
+    })
   })
 
   test("supports exclude patterns", async () => {
