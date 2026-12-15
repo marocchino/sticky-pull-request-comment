@@ -123,6 +123,18 @@ describe("run", () => {
     expect(core.setFailed).toHaveBeenCalledWith("something went wrong")
   })
 
+  test("falls back to the HTTP status when the error message is empty", async () => {
+    mockConfig.getBody = vi.fn().mockRejectedValue(Object.assign(new Error(""), {status: 502}))
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith("Request failed (HTTP 502)")
+  })
+
+  test("falls back to a generic message when the error has no message or status", async () => {
+    mockConfig.getBody = vi.fn().mockRejectedValue(new Error(""))
+    const {core} = await runMain()
+    expect(core.setFailed).toHaveBeenCalledWith("Request failed")
+  })
+
   test("fails when body is empty and no delete or hide flags are set", async () => {
     mockConfig.getBody = vi.fn().mockResolvedValue("")
     const {core} = await runMain()

@@ -37499,7 +37499,7 @@ async function run() {
         const status = typeof error === "object" && error !== null && "status" in error
             ? ` (HTTP ${String(error.status)})`
             : "";
-        setFailed(message || `GitHub API request failed${status}`);
+        setFailed(message || `Request failed${status}`);
     }
 }
 run();

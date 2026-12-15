@@ -137,7 +137,7 @@ async function run(): Promise<undefined> {
       typeof error === "object" && error !== null && "status" in error
         ? ` (HTTP ${String(error.status)})`
         : ""
-    core.setFailed(message || `GitHub API request failed${status}`)
+    core.setFailed(message || `Request failed${status}`)
   }
 }
 
