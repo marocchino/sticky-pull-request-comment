@@ -33942,13 +33942,22 @@ async function findFiles(patterns, followSymbolicLinks) {
     const includes = lines.filter(line => !line.startsWith("!"));
     const excludes = lines.filter(line => line.startsWith("!")).map(line => node_path.resolve(line.slice(1)));
     const found = new Set();
+    const add = (path) => {
+        if (!followSymbolicLinks && node_fs.lstatSync(path).isSymbolicLink())
+            return;
+        if (!node_fs.statSync(path).isDirectory())
+            found.add(path);
+    };
     for await (const match of promises.glob(includes)) {
         const path = node_path.resolve(match);
-        if (!followSymbolicLinks && node_fs.lstatSync(path).isSymbolicLink())
-            continue;
-        if (node_fs.statSync(path).isDirectory())
-            continue;
-        found.add(path);
+        if (node_fs.statSync(path).isDirectory()) {
+            // Like @actions/glob, a matched directory contributes the files inside it
+            for await (const inner of promises.glob("**", { cwd: path }))
+                add(node_path.resolve(path, inner));
+        }
+        else {
+            add(path);
+        }
     }
     return [...found].filter(path => !excludes.some(pattern => node_path.matchesGlob(path, pattern))).sort();
 }

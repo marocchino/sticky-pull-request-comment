@@ -192,6 +192,12 @@ describe("getBody", () => {
     expect(core.warning).toHaveBeenCalledWith("No files matched path: __tests__/assets/not_exists")
   })
 
+  test("expands a matched directory to the files inside it", async () => {
+    const {config, core} = await loadConfig()
+    vi.mocked(core.getMultilineInput).mockReturnValue(["__tests__/assets"])
+    expect(await config.getBody()).toContain("hey there")
+  })
+
   test("supports exclude patterns", async () => {
     const {config, core} = await loadConfig()
     vi.mocked(core.getMultilineInput).mockReturnValue([

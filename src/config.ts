@@ -59,11 +59,18 @@ async function findFiles(patterns: string[], followSymbolicLinks: boolean): Prom
   const excludes = lines.filter(line => line.startsWith("!")).map(line => resolve(line.slice(1)))
   const found = new Set<string>()
 
+  const add = (path: string) => {
+    if (!followSymbolicLinks && lstatSync(path).isSymbolicLink()) return
+    if (!statSync(path).isDirectory()) found.add(path)
+  }
   for await (const match of glob(includes)) {
     const path = resolve(match)
-    if (!followSymbolicLinks && lstatSync(path).isSymbolicLink()) continue
-    if (statSync(path).isDirectory()) continue
-    found.add(path)
+    if (statSync(path).isDirectory()) {
+      // Like @actions/glob, a matched directory contributes the files inside it
+      for await (const inner of glob("**", {cwd: path})) add(resolve(path, inner))
+    } else {
+      add(path)
+    }
   }
   return [...found].filter(path => !excludes.some(pattern => matchesGlob(path, pattern))).sort()
 }
