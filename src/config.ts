@@ -1,7 +1,8 @@
 import {lstatSync, readdirSync, readFileSync, realpathSync, type Stats, statSync} from "node:fs"
-import {dirname, join, matchesGlob, resolve} from "node:path"
+import {dirname, join, resolve, sep} from "node:path"
 import * as core from "@actions/core"
 import {context} from "@actions/github"
+import {minimatch} from "minimatch"
 
 export interface Config {
   pullRequestNumber: number
@@ -52,11 +53,21 @@ export function getConfig(): Config {
 }
 
 // Node's glob() does not descend into symlinked directories, so walk the tree
-// ourselves to honor follow_symbolic_links, then match with path.matchesGlob.
+// ourselves to honor follow_symbolic_links, then match with minimatch (dot: true, as @actions/glob did).
+const toPosix = (path: string) => path.split(sep).join("/")
+
 function staticBase(pattern: string): string {
   const segments = pattern.split("/")
   const index = segments.findIndex(segment => /[*?[\]{}()!+@]/.test(segment))
-  return resolve(index === -1 ? pattern : segments.slice(0, index).join("/") || ".")
+  return resolve(
+    index === -1
+      ? pattern
+      : segments.slice(0, index).join("/") || (pattern.startsWith("/") ? "/" : "."),
+  )
+}
+
+function absolutePattern(line: string): string {
+  return toPosix(resolve(line))
 }
 
 function walk(path: string, followSymbolicLinks: boolean, visited: Set<string>): string[] {
@@ -64,8 +75,10 @@ function walk(path: string, followSymbolicLinks: boolean, visited: Set<string>):
   try {
     if (!followSymbolicLinks && lstatSync(path).isSymbolicLink()) return []
     stat = statSync(path)
-  } catch {
-    return []
+  } catch (error) {
+    // Broken symlinks and files removed mid-walk are skipped; other errors (e.g. EACCES) surface
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return []
+    throw error
   }
   if (!stat.isDirectory()) return [path]
   const real = realpathSync(path)
@@ -78,20 +91,22 @@ function walk(path: string, followSymbolicLinks: boolean, visited: Set<string>):
 // A pattern matching a directory includes the files inside it, like @actions/glob.
 function findFiles(patterns: string[], followSymbolicLinks: boolean): string[] {
   const lines = patterns.map(line => line.trim()).filter(line => line && !line.startsWith("#"))
-  const includes = lines.filter(line => !line.startsWith("!")).map(line => resolve(line))
-  const excludes = lines.filter(line => line.startsWith("!")).map(line => resolve(line.slice(1)))
+  const includes = lines.filter(line => !line.startsWith("!"))
+  const excludes = lines
+    .filter(line => line.startsWith("!"))
+    .map(line => absolutePattern(line.slice(1)))
 
   const matches = (path: string, pattern: string) => {
     for (let current = path; ; current = dirname(current)) {
-      if (matchesGlob(current, pattern)) return true
+      if (minimatch(toPosix(current), pattern, {dot: true, windowsPathsNoEscape: true})) return true
       if (current === dirname(current)) return false
     }
   }
 
   const found = new Set<string>()
-  for (const pattern of includes) {
-    const visited = new Set<string>()
-    for (const path of walk(staticBase(pattern), followSymbolicLinks, visited)) {
+  for (const line of includes) {
+    const pattern = absolutePattern(line)
+    for (const path of walk(staticBase(line), followSymbolicLinks, new Set())) {
       if (matches(path, pattern)) found.add(path)
     }
   }

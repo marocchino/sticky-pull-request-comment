@@ -259,6 +259,20 @@ describe("getBody", () => {
     })
   })
 
+  test("matches dot files and dot directories", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sticky-"))
+    try {
+      mkdirSync(join(dir, ".hidden"))
+      writeFileSync(join(dir, ".hidden", "a.md"), "in dot dir")
+      writeFileSync(join(dir, ".b.md"), "dot file")
+      const {config, core} = await loadConfig()
+      vi.mocked(core.getMultilineInput).mockReturnValue([join(dir, "**", "*.md")])
+      expect(await config.getBody()).toBe("dot file\nin dot dir")
+    } finally {
+      rmSync(dir, {recursive: true, force: true})
+    }
+  })
+
   test("supports exclude patterns", async () => {
     const {config, core} = await loadConfig()
     vi.mocked(core.getMultilineInput).mockReturnValue([
