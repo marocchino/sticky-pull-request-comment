@@ -32,7 +32,7 @@
   "dependencies": {
     "@actions/core": "^3.0.1",
     "@actions/github": "^9.1.1",
-    "@actions/glob": "^0.7.0"
+    "minimatch": "^11.0.13"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
@@ -45,9 +45,6 @@
     "rollup": "^4.70.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
-  },
-  "overrides": {
-    "minimatch": "^11.0.12"
   },
   "engines": {
     "node": ">=24"
