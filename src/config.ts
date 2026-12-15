@@ -1,7 +1,8 @@
-import {readFileSync} from "node:fs"
+import {lstatSync, readFileSync, statSync} from "node:fs"
+import {glob} from "node:fs/promises"
+import {matchesGlob, resolve} from "node:path"
 import * as core from "@actions/core"
 import {context} from "@actions/github"
-import {create} from "@actions/glob"
 
 export interface Config {
   pullRequestNumber: number
@@ -51,6 +52,22 @@ export function getConfig(): Config {
   }
 }
 
+// Lines starting with `!` exclude matches and lines starting with `#` are comments.
+async function findFiles(patterns: string[], followSymbolicLinks: boolean): Promise<string[]> {
+  const lines = patterns.map(line => line.trim()).filter(line => line && !line.startsWith("#"))
+  const includes = lines.filter(line => !line.startsWith("!"))
+  const excludes = lines.filter(line => line.startsWith("!")).map(line => resolve(line.slice(1)))
+  const found = new Set<string>()
+
+  for await (const match of glob(includes)) {
+    const path = resolve(match)
+    if (!followSymbolicLinks && lstatSync(path).isSymbolicLink()) continue
+    if (statSync(path).isDirectory()) continue
+    found.add(path)
+  }
+  return [...found].filter(path => !excludes.some(pattern => matchesGlob(path, pattern))).sort()
+}
+
 export async function getBody(): Promise<string> {
   const pathInput = core.getMultilineInput("path", {required: false})
   const followSymbolicLinks = core.getBooleanInput("follow_symbolic_links", {
@@ -61,11 +78,7 @@ export async function getBody(): Promise<string> {
   if (pathInput && pathInput.length > 0) {
     // Errors (e.g. an invalid glob or an unreadable file) propagate to run(),
     // which reports them once via core.setFailed.
-    const globber = await create(pathInput.join("\n"), {
-      followSymbolicLinks,
-      matchDirectories: false,
-    })
-    const files = await globber.glob()
+    const files = await findFiles(pathInput, followSymbolicLinks)
     if (files.length === 0) {
       core.warning(`No files matched path: ${pathInput.join(", ")}`)
     }
