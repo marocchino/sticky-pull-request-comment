@@ -201,6 +201,35 @@ describe("getBody", () => {
     expect(await config.getBody()).toContain("hey there")
   })
 
+  describe("symlinked directories", () => {
+    async function getBodyWithLinkedDir(follow: boolean) {
+      const dir = mkdtempSync(join(tmpdir(), "sticky-"))
+      try {
+        mkdirSync(join(dir, "real"))
+        mkdirSync(join(dir, "docs"))
+        writeFileSync(join(dir, "real", "inner.md"), "inner")
+        writeFileSync(join(dir, "docs", "own.md"), "own")
+        symlinkSync(join(dir, "real"), join(dir, "docs", "linked"))
+        const {config, core} = await loadConfig()
+        vi.mocked(core.getMultilineInput).mockReturnValue([join(dir, "docs", "**", "*.md")])
+        vi.mocked(core.getBooleanInput).mockImplementation(
+          name => name === "follow_symbolic_links" && follow,
+        )
+        return await config.getBody()
+      } finally {
+        rmSync(dir, {recursive: true, force: true})
+      }
+    }
+
+    test("descends into them when follow_symbolic_links is true", async () => {
+      expect(await getBodyWithLinkedDir(true)).toBe("inner\nown")
+    })
+
+    test("does not descend into them when follow_symbolic_links is false", async () => {
+      expect(await getBodyWithLinkedDir(false)).toBe("own")
+    })
+  })
+
   describe("follow_symbolic_links", () => {
     async function getBodyWithLink(follow: boolean) {
       const dir = mkdtempSync(join(tmpdir(), "sticky-"))

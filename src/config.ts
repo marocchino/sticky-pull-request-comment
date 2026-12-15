@@ -1,6 +1,5 @@
-import {lstatSync, readFileSync, statSync} from "node:fs"
-import {glob} from "node:fs/promises"
-import {matchesGlob, resolve} from "node:path"
+import {lstatSync, readdirSync, readFileSync, realpathSync, type Stats, statSync} from "node:fs"
+import {dirname, join, matchesGlob, resolve} from "node:path"
 import * as core from "@actions/core"
 import {context} from "@actions/github"
 
@@ -52,27 +51,51 @@ export function getConfig(): Config {
   }
 }
 
-// Lines starting with `!` exclude matches and lines starting with `#` are comments.
-async function findFiles(patterns: string[], followSymbolicLinks: boolean): Promise<string[]> {
-  const lines = patterns.map(line => line.trim()).filter(line => line && !line.startsWith("#"))
-  const includes = lines.filter(line => !line.startsWith("!"))
-  const excludes = lines.filter(line => line.startsWith("!")).map(line => resolve(line.slice(1)))
-  const found = new Set<string>()
+// Node's glob() does not descend into symlinked directories, so walk the tree
+// ourselves to honor follow_symbolic_links, then match with path.matchesGlob.
+function staticBase(pattern: string): string {
+  const segments = pattern.split("/")
+  const index = segments.findIndex(segment => /[*?[\]{}()!+@]/.test(segment))
+  return resolve(index === -1 ? pattern : segments.slice(0, index).join("/") || ".")
+}
 
-  const add = (path: string) => {
-    if (!followSymbolicLinks && lstatSync(path).isSymbolicLink()) return
-    if (!statSync(path).isDirectory()) found.add(path)
+function walk(path: string, followSymbolicLinks: boolean, visited: Set<string>): string[] {
+  let stat: Stats
+  try {
+    if (!followSymbolicLinks && lstatSync(path).isSymbolicLink()) return []
+    stat = statSync(path)
+  } catch {
+    return []
   }
-  for await (const match of glob(includes)) {
-    const path = resolve(match)
-    if (statSync(path).isDirectory()) {
-      // Like @actions/glob, a matched directory contributes the files inside it
-      for await (const inner of glob("**", {cwd: path})) add(resolve(path, inner))
-    } else {
-      add(path)
+  if (!stat.isDirectory()) return [path]
+  const real = realpathSync(path)
+  if (visited.has(real)) return []
+  visited.add(real)
+  return readdirSync(path).flatMap(name => walk(join(path, name), followSymbolicLinks, visited))
+}
+
+// Lines starting with `!` exclude matches and lines starting with `#` are comments.
+// A pattern matching a directory includes the files inside it, like @actions/glob.
+function findFiles(patterns: string[], followSymbolicLinks: boolean): string[] {
+  const lines = patterns.map(line => line.trim()).filter(line => line && !line.startsWith("#"))
+  const includes = lines.filter(line => !line.startsWith("!")).map(line => resolve(line))
+  const excludes = lines.filter(line => line.startsWith("!")).map(line => resolve(line.slice(1)))
+
+  const matches = (path: string, pattern: string) => {
+    for (let current = path; ; current = dirname(current)) {
+      if (matchesGlob(current, pattern)) return true
+      if (current === dirname(current)) return false
     }
   }
-  return [...found].filter(path => !excludes.some(pattern => matchesGlob(path, pattern))).sort()
+
+  const found = new Set<string>()
+  for (const pattern of includes) {
+    const visited = new Set<string>()
+    for (const path of walk(staticBase(pattern), followSymbolicLinks, visited)) {
+      if (matches(path, pattern)) found.add(path)
+    }
+  }
+  return [...found].filter(path => !excludes.some(pattern => matches(path, pattern))).sort()
 }
 
 export async function getBody(): Promise<string> {
@@ -85,7 +108,7 @@ export async function getBody(): Promise<string> {
   if (pathInput && pathInput.length > 0) {
     // Errors (e.g. an invalid glob or an unreadable file) propagate to run(),
     // which reports them once via core.setFailed.
-    const files = await findFiles(pathInput, followSymbolicLinks)
+    const files = findFiles(pathInput, followSymbolicLinks)
     if (files.length === 0) {
       core.warning(`No files matched path: ${pathInput.join(", ")}`)
     }

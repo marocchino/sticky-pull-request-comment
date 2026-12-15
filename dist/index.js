@@ -33,7 +33,6 @@ var require$$5$3 = require('string_decoder');
 require('child_process');
 require('timers');
 var node_fs = require('node:fs');
-var promises = require('node:fs/promises');
 var node_path = require('node:path');
 
 function _interopNamespaceDefault(e) {
@@ -33936,30 +33935,54 @@ function getConfig() {
         ignoreEmpty: getBooleanInput("ignore_empty", { required: true }),
     };
 }
-// Lines starting with `!` exclude matches and lines starting with `#` are comments.
-async function findFiles(patterns, followSymbolicLinks) {
-    const lines = patterns.map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-    const includes = lines.filter(line => !line.startsWith("!"));
-    const excludes = lines.filter(line => line.startsWith("!")).map(line => node_path.resolve(line.slice(1)));
-    const found = new Set();
-    const add = (path) => {
+// Node's glob() does not descend into symlinked directories, so walk the tree
+// ourselves to honor follow_symbolic_links, then match with path.matchesGlob.
+function staticBase(pattern) {
+    const segments = pattern.split("/");
+    const index = segments.findIndex(segment => /[*?[\]{}()!+@]/.test(segment));
+    return node_path.resolve(index === -1 ? pattern : segments.slice(0, index).join("/") || ".");
+}
+function walk(path, followSymbolicLinks, visited) {
+    let stat;
+    try {
         if (!followSymbolicLinks && node_fs.lstatSync(path).isSymbolicLink())
-            return;
-        if (!node_fs.statSync(path).isDirectory())
-            found.add(path);
-    };
-    for await (const match of promises.glob(includes)) {
-        const path = node_path.resolve(match);
-        if (node_fs.statSync(path).isDirectory()) {
-            // Like @actions/glob, a matched directory contributes the files inside it
-            for await (const inner of promises.glob("**", { cwd: path }))
-                add(node_path.resolve(path, inner));
+            return [];
+        stat = node_fs.statSync(path);
+    }
+    catch {
+        return [];
+    }
+    if (!stat.isDirectory())
+        return [path];
+    const real = node_fs.realpathSync(path);
+    if (visited.has(real))
+        return [];
+    visited.add(real);
+    return node_fs.readdirSync(path).flatMap(name => walk(node_path.join(path, name), followSymbolicLinks, visited));
+}
+// Lines starting with `!` exclude matches and lines starting with `#` are comments.
+// A pattern matching a directory includes the files inside it, like @actions/glob.
+function findFiles(patterns, followSymbolicLinks) {
+    const lines = patterns.map(line => line.trim()).filter(line => line && !line.startsWith("#"));
+    const includes = lines.filter(line => !line.startsWith("!")).map(line => node_path.resolve(line));
+    const excludes = lines.filter(line => line.startsWith("!")).map(line => node_path.resolve(line.slice(1)));
+    const matches = (path, pattern) => {
+        for (let current = path;; current = node_path.dirname(current)) {
+            if (node_path.matchesGlob(current, pattern))
+                return true;
+            if (current === node_path.dirname(current))
+                return false;
         }
-        else {
-            add(path);
+    };
+    const found = new Set();
+    for (const pattern of includes) {
+        const visited = new Set();
+        for (const path of walk(staticBase(pattern), followSymbolicLinks, visited)) {
+            if (matches(path, pattern))
+                found.add(path);
         }
     }
-    return [...found].filter(path => !excludes.some(pattern => node_path.matchesGlob(path, pattern))).sort();
+    return [...found].filter(path => !excludes.some(pattern => matches(path, pattern))).sort();
 }
 async function getBody() {
     const pathInput = getMultilineInput("path", { required: false });
@@ -33970,7 +33993,7 @@ async function getBody() {
     if (pathInput && pathInput.length > 0) {
         // Errors (e.g. an invalid glob or an unreadable file) propagate to run(),
         // which reports them once via core.setFailed.
-        const files = await findFiles(pathInput, followSymbolicLinks);
+        const files = findFiles(pathInput, followSymbolicLinks);
         if (files.length === 0) {
             warning(`No files matched path: ${pathInput.join(", ")}`);
         }
