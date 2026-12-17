@@ -35,14 +35,14 @@
     "minimatch": "^11.0.13"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@octokit/graphql-schema": "^16.0.0",
     "@rollup/plugin-commonjs": "^29.1.1",
     "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-typescript": "^12.4.0",
     "@types/node": "^24.19.5",
-    "rimraf": "^6.1.4",
-    "rollup": "^4.70.2",
+    "rimraf": "^6.1.5",
+    "rollup": "^4.71.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
