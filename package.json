@@ -42,7 +42,7 @@
     "@rollup/plugin-typescript": "^12.4.0",
     "@types/node": "^24.19.5",
     "rimraf": "^6.1.6",
-    "rollup": "^4.71.0",
+    "rollup": "^5.2.1",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
